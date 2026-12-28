@@ -50,7 +50,7 @@ body {
     -webkit-tap-highlight-color: transparent;
   }
   .app { grid-template-columns: 1fr; border-radius: 20px; min-height: auto; }
-  aside { display: none; }
+  aside { display: none !important; }
   main { padding: 16px 14px; gap: 14px; }
   .topbar { gap: 10px; }
   .topbar > div:first-child { width: 100%; padding: 10px 14px; }
