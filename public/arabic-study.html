@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Arabic Study · Timberline Workspace</title>
+  <link rel="icon" type="image/jpeg" href="./logo-icon.jpg?v=1" />
+  <link rel="stylesheet" href="./shell.css?v=9" />
+  <style>
+    .ar-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .ar-grid { grid-template-columns: 1fr; } }
+
+    .stage-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .sf-btn {
+      border: 1px solid rgba(36, 33, 27, 0.12); background: rgba(255, 252, 246, 0.85);
+      color: var(--ink); font-family: inherit; font-size: 11.5px; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all 0.14s ease;
+    }
+    .sf-btn:hover { background: #fff; }
+    .sf-btn.active { background: var(--olive); color: #fff; border-color: var(--olive); }
+
+    /* Interactive Harakat Flashcard */
+    .flashcard {
+      background: linear-gradient(145deg, rgba(255, 252, 244, 0.96), rgba(246, 237, 218, 0.92));
+      border: 1px solid rgba(180, 83, 9, 0.22);
+      border-radius: 18px;
+      padding: 22px 18px;
+      text-align: center;
+      cursor: pointer;
+      min-height: 175px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+      box-shadow: 0 8px 22px rgba(28, 22, 12, 0.10);
+    }
+    .flashcard:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(28, 22, 12, 0.16); }
+    .fc-ar {
+      font-size: 40px;
+      font-weight: 700;
+      color: var(--olive);
+      line-height: 1.45;
+      font-family: "Geeza Pro", "SF Arabic", "Noto Naskh Arabic", "Times New Roman", serif;
+    }
+    .fc-translit { font-size: 14px; font-weight: 700; color: var(--terra); letter-spacing: 0.01em; }
+    .fc-en { font-size: 17px; font-weight: 800; color: var(--ink); }
+    .fc-root { font-size: 11.5px; font-weight: 700; color: var(--muted); background: var(--sand); padding: 3px 10px; border-radius: 999px; }
+    .fc-ex { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+    .fc-hint { font-size: 11px; color: var(--muted); font-weight: 600; opacity: 0.78; margin-top: 4px; }
+
+    .fc-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .fc-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(36, 33, 27, 0.09); }
+    .fc-add-row input {
+      font-family: inherit; font-size: 12.5px; color: var(--ink);
+      background: rgba(255, 252, 246, 0.92); border: 1px solid rgba(36, 33, 27, 0.14);
+      border-radius: 10px; padding: 7px 10px; outline: none; min-width: 0;
+    }
+    .fc-add-row input:focus { border-color: var(--terra); }
+
+    .plat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 560px) { .plat-grid { grid-template-columns: 1fr; } }
+    .plat-card {
+      display: flex; flex-direction: column; gap: 3px; text-decoration: none;
+      padding: 10px 12px; border-radius: 13px;
+      background: rgba(255, 252, 246, 0.92); border: 1px solid rgba(36, 33, 27, 0.10);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .plat-card:hover { transform: translateY(-2px); border-color: var(--terra); }
+    .plat-name { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+    .plat-desc { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.3; }
+
+    textarea.arabic-notes {
+      width: 100%; min-height: 145px; resize: vertical;
+      font-family: inherit; font-size: 14.5px; line-height: 1.65;
+      color: var(--ink); background: rgba(255, 252, 246, 0.92);
+      border: 1px solid rgba(36, 33, 27, 0.14); border-radius: 13px; padding: 11px 13px; outline: none;
+    }
+    textarea.arabic-notes:focus { border-color: var(--terra); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="shellSidebar"></aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h1 class="title-with-ico"><svg class="ico lg" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>Arabic Study</h1>
+          <p>Zero-Vocab Beginner Path (Already Know Letters) · Free PDFs, Daily 30m Routine &amp; Flashcards ($0)</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn sage" id="wpCycleBtn">Andalus</button>
+          <a class="btn dark" href="./progress.html"><svg class="ico sm" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>Progress</a>
+        </div>
+      </div>
+
+      <!-- Track Progress Hero -->
+      <div class="glass-card olive" style="display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:16px;">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 72 72"><circle class="ring-bg" cx="36" cy="36" r="32"></circle><circle class="ring-fg" id="trackRing" cx="36" cy="36" r="32"></circle></svg>
+            <div class="ring-val" id="trackPct">0%</div>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.74;">Arabic Study Track</div>
+            <div style="font-size:21px; font-weight:800; margin-top:2px;" id="trackHeadline">0 of 12 Milestones Completed</div>
+            <div class="card-sub" id="cardsSummary">0 / 12 flashcards mastered · 100% free resources</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn" href="https://www.madinaharabic.com/" target="_blank" rel="noopener">Madinah Arabic ↗</a>
+          <a class="btn sage" href="https://learning.aljazeera.net/en" target="_blank" rel="noopener">Al Jazeera Learning ↗</a>
+        </div>
+      </div>
+
+      <div class="ar-grid">
+        <!-- Left: Filterable 4-Stage Arabic Roadmap -->
+        <div class="glass-card">
+          <div class="card-head" style="margin-bottom:10px;">
+            <div>
+              <div class="card-title">4-Stage Practical Arabic Roadmap</div>
+              <div class="card-sub">Filter by stage · Every lesson and platform is $0</div>
+            </div>
+            <span class="pill-badge terra" id="rmCount">0 / 12</span>
+          </div>
+          <div class="stage-filters" id="stageFilters"></div>
+          <div id="arabicRoadmap"></div>
+        </div>
+
+        <!-- Right: Interactive Harakat Flashcards, Free Platforms & Scratchpad -->
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">Harakat &amp; Core Vocab Flashcards</div>
+                <div class="card-sub" id="fcProgress">Card 1 of 12 · Click card to reveal meaning</div>
+              </div>
+              <button class="btn sage" id="fcSpeakBtn" style="padding:5px 11px; font-size:11.5px;" onclick="speakCurrentCard()" title="Pronounce in Arabic">🔊 Listen</button>
+            </div>
+
+            <div class="flashcard" id="flashcardBox" onclick="flipCard()"></div>
+
+            <div class="fc-controls">
+              <div style="display:flex; gap:6px;">
+                <button class="sf-btn" onclick="stepCard(-1)">‹ Prev</button>
+                <button class="sf-btn" onclick="flipCard()">Flip</button>
+                <button class="sf-btn" onclick="stepCard(1)">Next ›</button>
+              </div>
+              <button class="btn" id="fcMasterBtn" style="padding:6px 13px; font-size:11.5px;" onclick="toggleCardMastered()">Mark Mastered</button>
+            </div>
+
+            <div class="fc-add-row">
+              <input type="text" id="newCardAr" dir="rtl" placeholder="كلمة عربية (with Harakat)" />
+              <input type="text" id="newCardEn" placeholder="English meaning" />
+              <input type="text" id="newCardTrans" placeholder="Transliteration (optional)" />
+              <button class="btn dark" id="addCardBtn" style="padding:7px 12px; font-size:11.5px; justify-content:center;">+ Add Flashcard</button>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">Daily 30-Min Zero-to-Fluency Routine</div>
+                <div class="card-sub">Gentle daily habit for starting from 0 vocabulary (letters already known)</div>
+              </div>
+              <span class="pill-badge terra">30 Min / Day</span>
+            </div>
+            <div class="rm-list">
+              <div class="rm-item" style="cursor:default;"><span class="pill-badge olive">5m</span><span class="rm-text">Flashcards / Anki — learn 5–10 new words + review yesterday's</span></div>
+              <div class="rm-item" style="cursor:default;"><span class="pill-badge olive">15m</span><span class="rm-text">1 Beginner Lesson (Bayna Yadayk Unit 1 or Madinah Book 1 in English)</span></div>
+              <div class="rm-item" style="cursor:default;"><span class="pill-badge olive">5m</span><span class="rm-text">Visual Super-Beginner Input (Learn Arabic with Khasu / Arabic Comprehensible)</span></div>
+              <div class="rm-item" style="cursor:default;"><span class="pill-badge olive">5m</span><span class="rm-text">Write &amp; say 3 simple sentences aloud (e.g. أَنَا طَالِبٌ — I am a student)</span></div>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">100% Free PDFs, Handouts &amp; Platforms</div>
+                <div class="card-sub">Zero subscriptions — structured textbooks, CI audio &amp; tools</div>
+              </div>
+            </div>
+            <div class="plat-grid">
+              <a class="plat-card" href="https://archive.org/search?query=Al+Arabiyyah+Bayna+Yadayk+PDF" target="_blank" rel="noopener">
+                <span class="plat-name">Bayna Yadayk PDFs ↗</span>
+                <span class="plat-desc">Best communicative textbook (dialogues + listening + speaking)</span>
+              </a>
+              <a class="plat-card" href="https://www.madinaharabic.com/arabic-language-course/lessons/" target="_blank" rel="noopener">
+                <span class="plat-name">Madinah Books 1–3 ↗</span>
+                <span class="plat-desc">Gold-standard analytical grammar (Nahw &amp; Sarf) + free keys</span>
+              </a>
+              <a class="plat-card" href="https://www.youtube.com/watch?v=jVxVpkJ1miI&list=PLUHDV_xXMUq0AJulrPfc8XQx_v3TBZ10b&index=1" target="_blank" rel="noopener">
+                <span class="plat-name">Arabic Comprehensible Ep. 1 ↗</span>
+                <span class="plat-desc">24-video Complete Beginners MSA playlist (starts at Ep. 1)</span>
+              </a>
+              <a class="plat-card" href="https://arabicallthetime.com/" target="_blank" rel="noopener">
+                <span class="plat-name">Arabic All The Time ↗</span>
+                <span class="plat-desc">Structured beginner-to-advanced CI immersion library</span>
+              </a>
+              <a class="plat-card" href="https://corpus.quran.com/" target="_blank" rel="noopener">
+                <span class="plat-name">Quranic Corpus ↗</span>
+                <span class="plat-desc">Click any Ayah word for root, morphology &amp; grammar</span>
+              </a>
+              <a class="plat-card" href="https://www.languagereactor.com/" target="_blank" rel="noopener">
+                <span class="plat-name">Language Reactor ↗</span>
+                <span class="plat-desc">Free Chrome dual-subtitles + hover dictionary for YouTube</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="glass-card sage">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">Vocabulary &amp; Sentence Scratchpad</div>
+                <div class="card-sub" id="arNoteStatus">Saved to backend</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="sf-btn" id="dirToggleBtn" onclick="toggleNotesDir()">RTL</button>
+                <button class="btn dark" id="saveNotesBtn" style="padding:6px 13px; font-size:11.5px;">Save</button>
+              </div>
+            </div>
+            <textarea class="arabic-notes" id="arabicNotes" dir="auto" placeholder="Practice writing 5 daily Arabic sentences, 3-letter roots, or Harakat notes..."></textarea>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./sync.js?v=1"></script>
+  <script src="./shell.js?v=15"></script>
+  <script>
+    const STARTER_CARDS = [
+      { id: "fc-1", ar: "كِتَابٌ", trans: "kitābun", en: "Book", root: "ك-ت-ب (writing)", ex: "هٰذَا كِتَابٌ جَدِيدٌ — This is a new book." },
+      { id: "fc-2", ar: "يَكْتُبُ", trans: "yaktubu", en: "He writes / is writing", root: "ك-ت-ب (writing)", ex: "الطَّالِبُ يَكْتُبُ الدَّرْسَ — The student writes the lesson." },
+      { id: "fc-3", ar: "مَدْرَسَةٌ", trans: "madrasatun", en: "School", root: "د-ر-س (studying)", ex: "أَذْهَبُ إِلَى الْمَدْرَسَةِ — I go to school." },
+      { id: "fc-4", ar: "عِلْمٌ", trans: "ʿilmun", en: "Knowledge / Science", root: "ع-ل-م (knowing)", ex: "طَلَبُ الْعِلْمِ مُهِمٌّ — Seeking knowledge is important." },
+      { id: "fc-5", ar: "يَتَعَلَّمُ", trans: "yataʿallamu", en: "He learns", root: "ع-ل-م (knowing)", ex: "هُوَ يَتَعَلَّمُ اللُّغَةَ الْعَرَبِيَّةَ — He is learning Arabic." },
+      { id: "fc-6", ar: "بَيْتٌ", trans: "baytun", en: "House / Home", root: "ب-ي-ت (dwelling)", ex: "الْبَيْتُ كَبِيرٌ وَجَمِيلٌ — The house is big and beautiful." },
+      { id: "fc-7", ar: "وَقْتٌ", trans: "waqtun", en: "Time", root: "و-ق-ت (time)", ex: "الْوَقْتُ ثَمِينٌ — Time is precious." },
+      { id: "fc-8", ar: "عَمَلٌ", trans: "ʿamalun", en: "Work / Action", root: "ع-م-ل (working)", ex: "أُحِبُّ عَمَلِي — I love my work." },
+      { id: "fc-9", ar: "صَدِيقٌ", trans: "ṣadīqun", en: "Friend", root: "ص-د-ق (truth/sincerity)", ex: "هٰذَا صَدِيقِي الْقَدِيمُ — This is my old friend." },
+      { id: "fc-10", ar: "مَاءٌ", trans: "māʾun", en: "Water", root: "م-و-ه", ex: "أَشْرَبُ مَاءً بَارِدًا — I drink cold water." },
+      { id: "fc-11", ar: "قَلَمٌ", trans: "qalamun", en: "Pen", root: "ق-ل-م", ex: "الْقَلَمُ عَلَى الْمَكْتَبِ — The pen is on the desk." },
+      { id: "fc-12", ar: "شُكْرًا جَزِيلًا", trans: "shukran jazīlan", en: "Thank you very much", root: "ش-ك-ر (gratitude)", ex: "شُكْرًا جَزِيلًا عَلَى مُسَاعَدَتِكَ — Thank you very much for your help." }
+    ];
+
+    let state = { completedTasks: [], arabicNotes: "", arabicCards: [], masteredCards: [] };
+    let activeStage = "all";
+    let cardIdx = 0;
+    let cardFlipped = false;
+    let notesRtl = false;
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function allCards() {
+      return [...(state.arabicCards || []), ...STARTER_CARDS];
+    }
+
+    function toggleTask(id) {
+      const list = state.completedTasks || [];
+      state.completedTasks = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+      render();
+      window.saveAppState(state);
+    }
+
+    function setStage(idx) { activeStage = idx; render(); }
+    function flipCard() { cardFlipped = !cardFlipped; renderCard(); }
+    function stepCard(delta) {
+      const cards = allCards();
+      cardIdx = (cardIdx + delta + cards.length) % cards.length;
+      cardFlipped = false;
+      renderCard();
+    }
+    function toggleCardMastered() {
+      const cards = allCards();
+      const c = cards[cardIdx];
+      if (!c) return;
+      const m = state.masteredCards || [];
+      state.masteredCards = m.includes(c.id) ? m.filter(x => x !== c.id) : [...m, c.id];
+      render();
+      window.saveAppState(state);
+    }
+    function speakCurrentCard() {
+      const c = allCards()[cardIdx];
+      if (!c || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(c.ar);
+      u.lang = "ar-SA";
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }
+    function toggleNotesDir() {
+      notesRtl = !notesRtl;
+      const box = document.getElementById("arabicNotes");
+      const btn = document.getElementById("dirToggleBtn");
+      if (box) box.dir = notesRtl ? "rtl" : "ltr";
+      if (btn) btn.textContent = notesRtl ? "LTR" : "RTL";
+    }
+
+    function renderCard() {
+      const cards = allCards();
+      if (cardIdx >= cards.length) cardIdx = 0;
+      const c = cards[cardIdx];
+      const mastered = (state.masteredCards || []).includes(c.id);
+      document.getElementById("fcProgress").textContent = `Card ${cardIdx + 1} of ${cards.length} · ${mastered ? 'Mastered ✓' : 'Click card to flip'}`;
+      const mBtn = document.getElementById("fcMasterBtn");
+      if (mBtn) mBtn.textContent = mastered ? "Mastered ✓" : "Mark Mastered";
+
+      const box = document.getElementById("flashcardBox");
+      if (!cardFlipped) {
+        box.innerHTML = `
+          <div class="fc-ar" dir="rtl">${esc(c.ar)}</div>
+          ${c.trans ? `<div class="fc-translit">${esc(c.trans)}</div>` : ''}
+          <div class="fc-hint">Tap to reveal meaning &amp; root</div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="fc-ar" dir="rtl" style="font-size:28px;">${esc(c.ar)}</div>
+          <div class="fc-en">${esc(c.en)}</div>
+          ${c.root ? `<div class="fc-root">Root: ${esc(c.root)}</div>` : ''}
+          ${c.ex ? `<div class="fc-ex">${esc(c.ex)}</div>` : ''}
+        `;
+      }
+    }
+
+    function render() {
+      const phases = window.MCC_ROADMAP.arabic || [];
+      const items = phases.flatMap(p => p.items);
+      const completed = state.completedTasks || [];
+      const done = items.filter(i => completed.includes(i.id)).length;
+      const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+
+      document.getElementById("trackPct").textContent = pct + "%";
+      document.getElementById("rmCount").textContent = `${done} / ${items.length}`;
+      document.getElementById("trackHeadline").textContent = `${done} of ${items.length} Milestones Completed`;
+      const cards = allCards();
+      const masteredCount = (state.masteredCards || []).length;
+      document.getElementById("cardsSummary").textContent = `${masteredCount} / ${cards.length} flashcards mastered · 100% free resources`;
+
+      const ring = document.getElementById("trackRing");
+      if (ring) {
+        const c = 2 * Math.PI * 32;
+        ring.style.strokeDasharray = c.toFixed(2);
+        ring.style.strokeDashoffset = (c * (1 - pct / 100)).toFixed(2);
+      }
+
+      document.getElementById("stageFilters").innerHTML =
+        `<button class="sf-btn ${activeStage === 'all' ? 'active' : ''}" onclick="setStage('all')">All (${items.length})</button>` +
+        phases.map((p, idx) => {
+          const shortLbl = p.phase.split("·")[1]?.trim() || p.phase;
+          const pDone = p.items.filter(i => completed.includes(i.id)).length;
+          return `<button class="sf-btn ${activeStage === String(idx) ? 'active' : ''}" onclick="setStage('${idx}')">${shortLbl} (${pDone}/${p.items.length})</button>`;
+        }).join("");
+
+      const shown = activeStage === "all" ? phases : [phases[Number(activeStage)]].filter(Boolean);
+      document.getElementById("arabicRoadmap").innerHTML = shown.map(p => `
+        <div class="phase-lbl">${p.phase}</div>
+        <div class="rm-list">
+          ${p.items.map(item => {
+            const isDone = completed.includes(item.id);
+            const ytUrl = item.yt || `https://www.youtube.com/results?search_query=${encodeURIComponent(item.title + " Arabic")}`;
+            return `<label class="rm-item ${isDone ? 'done' : ''}">
+              <input type="checkbox" class="rm-check" ${isDone ? 'checked' : ''} onchange="toggleTask('${item.id}')" />
+              <span class="rm-text">${item.title}</span>
+              <span class="rm-links">
+                <a class="rm-link yt" href="${ytUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">YT ↗</a>
+                ${item.url ? `<a class="rm-link" href="${item.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open ↗</a>` : ''}
+              </span>
+            </label>`;
+          }).join("")}
+        </div>
+      `).join("");
+
+      renderCard();
+      document.getElementById("arabicNotes").value = state.arabicNotes || "";
+    }
+
+    document.getElementById("addCardBtn").onclick = () => {
+      const ar = document.getElementById("newCardAr").value.trim();
+      const en = document.getElementById("newCardEn").value.trim();
+      const trans = document.getElementById("newCardTrans").value.trim();
+      if (!ar || !en) return;
+      if (!Array.isArray(state.arabicCards)) state.arabicCards = [];
+      state.arabicCards.unshift({ id: "fc-u-" + Date.now(), ar, trans, en, root: "", ex: "" });
+      document.getElementById("newCardAr").value = "";
+      document.getElementById("newCardEn").value = "";
+      document.getElementById("newCardTrans").value = "";
+      cardIdx = 0;
+      cardFlipped = false;
+      render();
+      window.saveAppState(state);
+    };
+
+    document.getElementById("saveNotesBtn").onclick = () => {
+      state.arabicNotes = document.getElementById("arabicNotes").value;
+      document.getElementById("arNoteStatus").textContent = "Saved " + new Date().toLocaleTimeString();
+      window.saveAppState(state);
+    };
+
+    window.initDailySpaceShell("arabic");
+    window.fetchAppState().then(s => { state = s; render(); });
+  </script>
+</body>
+</html>

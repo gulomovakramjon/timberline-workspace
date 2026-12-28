@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TUIT LMS Hub · Timberline Workspace</title>
+  <link rel="icon" type="image/jpeg" href="./logo-icon.jpg?v=1" />
+  <link rel="stylesheet" href="./shell.css?v=9" />
+  <style>
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;
+    }
+    .kpi-mini {
+      background: var(--ivory); backdrop-filter: blur(10px) saturate(130%); -webkit-backdrop-filter: blur(10px) saturate(130%);
+      border: 1px solid var(--border); border-radius: 18px; padding: 15px 17px; box-shadow: var(--shadow);
+    }
+    .kpi-mini.olive {
+      background: linear-gradient(135deg, rgba(40, 48, 32, 0.80), rgba(62, 74, 49, 0.72));
+      border-color: rgba(255, 255, 255, 0.26); color: #f7f1e7;
+    }
+    .kpi-mini.olive .kpi-lbl, .kpi-mini.olive .kpi-sub { color: rgba(247, 241, 231, 0.75); }
+    .kpi-mini.olive .kpi-val { color: #fff; }
+    .kpi-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 800; }
+    .kpi-val { font-size: 26px; font-weight: 800; color: var(--ink); margin-top: 3px; line-height: 1.1; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 7px; }
+    .f-btn {
+      border: 1px solid var(--border); background: var(--ivory); color: var(--ink);
+      padding: 7px 13px; border-radius: 999px; font-family: inherit;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(8px); transition: all 0.14s ease;
+    }
+    .f-btn:hover { background: rgba(255, 252, 246, 0.94); }
+    .f-btn.active { background: var(--olive); color: #fff; border-color: var(--olive); }
+
+    .courses { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-items: start; }
+    @media (max-width: 920px) { .courses { grid-template-columns: 1fr; } }
+
+    .course-card {
+      background: var(--ivory); backdrop-filter: blur(10px) saturate(130%); -webkit-backdrop-filter: blur(10px) saturate(130%);
+      border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .c-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      cursor: pointer;
+    }
+    .c-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.015em; color: var(--ink); }
+    .c-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+    .c-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+      font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      background: var(--sand); color: var(--ink); border: 1px solid rgba(36, 33, 27, 0.08);
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .chip:hover { background: var(--olive); color: #fff; }
+    .chip.blue { background: rgba(71, 82, 56, 0.14); color: var(--olive); border-color: rgba(71, 82, 56, 0.24); }
+    .chip.blue:hover { background: var(--olive); color: #fff; }
+    .chip.mint { background: var(--sage); color: var(--olive); border-color: rgba(45, 52, 36, 0.18); }
+    .chip.amber { background: var(--ochre-soft); color: #7c5816; border-color: rgba(200, 155, 73, 0.30); }
+
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .t-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 13px; border-radius: 13px;
+      background: rgba(255, 252, 246, 0.90); border: 1px solid rgba(36, 33, 27, 0.07);
+    }
+    .t-left { flex: 1; min-width: 210px; }
+    .t-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .t-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-weight: 500; }
+    .t-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .score {
+      font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      background: var(--sage); color: var(--olive);
+    }
+    .score.pending { background: var(--ochre-soft); color: #7c5816; }
+    .score.low { background: var(--terra-soft); color: #8c361c; }
+
+    .add-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .add-row input[type="text"] {
+      flex: 1; min-width: 160px; padding: 9px 12px; border-radius: 12px;
+      border: 1px solid rgba(36, 33, 27, 0.14); background: rgba(255, 252, 246, 0.85);
+      font-size: 13px; font-family: inherit; color: var(--ink); outline: none;
+    }
+    .add-row input[type="text"]:focus { border-color: var(--terra); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="shellSidebar"></aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h1 class="title-with-ico"><svg class="ico lg" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>TUIT LMS Hub</h1>
+          <p>III Semester (2026–2027) · Curriculum, Tasks &amp; Teacher Files</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn sage" id="wpCycleBtn">Study</button>
+          <button class="btn sage" id="notifBtn" onclick="enableNotifications()"><svg class="ico sm" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alerts</button>
+          <button class="btn dark" onclick="sendTestNotif()"><svg class="ico sm" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>Test Alert</button>
+          <a class="btn" href="https://lms.tuit.uz/student/my-courses" target="_blank" rel="noopener">Live LMS ↗</a>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-strip">
+        <div class="kpi-mini olive">
+          <div class="kpi-lbl">Overall GPA</div>
+          <div class="kpi-val">3.90</div>
+          <div class="kpi-sub">III Semester · 30 credits</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-lbl">Active Subjects</div>
+          <div class="kpi-val">6</div>
+          <div class="kpi-sub">2026–2027 · Term 1</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-lbl">Synced Tasks</div>
+          <div class="kpi-val" id="totalTasksKpi">37</div>
+          <div class="kpi-sub">All teacher files linked</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-lbl">Quick LMS Links</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+            <a class="chip blue" href="https://lms.tuit.uz/student/study-plan" target="_blank" rel="noopener">Study Plan ↗</a>
+            <a class="chip blue" href="https://lms.tuit.uz/student/deadlines" target="_blank" rel="noopener">Deadlines ↗</a>
+            <a class="chip blue" href="https://lms.tuit.uz/student/finals" target="_blank" rel="noopener">Finals ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Alerts Banner -->
+      <div class="glass-card" style="border-left:5px solid var(--terra);">
+        <div class="card-head" style="margin-bottom:10px;">
+          <div class="card-title">🔔 Real-Time LMS Reminders &amp; Alerts</div>
+          <span class="pill-badge terra" id="alertCountBadge">4 active</span>
+        </div>
+        <div id="alertsList" class="task-list"></div>
+      </div>
+
+      <!-- Filter Pills & Course Grid -->
+      <div class="filters" id="filterBar"></div>
+      <div class="courses" id="courseList"></div>
+
+      <!-- Pinned Announcements -->
+      <div class="glass-card">
+        <div class="card-head" style="margin-bottom:10px;">
+          <div>
+            <div class="card-title">📢 New Term Announcements &amp; Extra LMS Notes</div>
+            <div class="card-sub">Pin new teacher tasks or next-semester subjects as soon as they appear on TUIT LMS</div>
+          </div>
+        </div>
+        <div id="customLmsList" class="task-list"></div>
+        <div class="add-row">
+          <input type="text" id="lmsTitle" placeholder="Subject / task announcement (e.g., Spring Term: Algorithms Lab 1)..." />
+          <input type="text" id="lmsUrl" placeholder="Direct LMS link (https://lms.tuit.uz/...)" />
+          <button class="btn" id="addLmsBtn">+ Pin Task</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./sync.js?v=1"></script>
+  <script src="./shell.js?v=15"></script>
+  <script>
+    const COURSES = [
+      {
+        id: "30883",
+        name: "Statistika (M)",
+        credits: "6 credits",
+        grade: "40 / 50 (80% · Grade 4)",
+        teachers: "Lecture: Muxiddinov Baxrom · Practice: Nuraliyev Nurbek",
+        url: "https://lms.tuit.uz/student/my-courses/show/30883",
+        plan: "https://lms.tuit.uz/student/calendar/30883",
+        attendance: "https://lms.tuit.uz/student/attendance/?subject_id=30883&semester_id=52",
+        exam: "https://lms.tuit.uz/student/download/written/questions/2955/en",
+        tasks: [
+          { name: "Assignment-1 (Amaliyot)", deadline: "13-10-2026", score: "0 / 5", status: "low", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/jF/1791208425.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/co/CK/1791862022.docx" },
+          { name: "Statistics task 1 (Ma’ruza)", deadline: "30-10-2026", score: "21 / 21", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/bq/1792032368.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/c-/4t/1793252486.zip" },
+          { name: "Assignment-2 (Amaliyot)", deadline: "13-11-2026", score: "1 / 5", status: "low", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/jx/1791208530.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cw/Fm/1793675614.pdf" },
+          { name: "Assignment-3 (Amaliyot)", deadline: "01-12-2026", score: "9 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/jg/1791209085.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cQ/ER/1796094531.pdf" },
+          { name: "Oraliq nazorat (Ma’ruza)", deadline: "14-12-2026", score: "9 / 9", status: "ok" }
+        ]
+      },
+      {
+        id: "30964",
+        name: "Mikroiqtisodiyot 1",
+        credits: "5 credits",
+        grade: "36 / 50 (1 pending)",
+        teachers: "Lecture: Choy Byung Gwun · Practice: Shaxriddinova Sitora",
+        url: "https://lms.tuit.uz/student/my-courses/show/30964",
+        plan: "https://lms.tuit.uz/student/calendar/30964",
+        attendance: "https://lms.tuit.uz/student/attendance/?subject_id=30964&semester_id=52",
+        tasks: [
+          { name: "Assignment 1 (Amaliyot)", deadline: "19-10-2026", score: "5.3 / 7", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/Kq/rX/1791183932.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cj/xc/1792126100.pdf" },
+          { name: "1st Assignment (Ma’ruza)", deadline: "31-10-2026", score: "10 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/V6/1791823540.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cS/2q/1793191939.zip" },
+          { name: "Assignment (Amaliyot)", deadline: "04-12-2026", score: "7.3 / 8", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KU/28/1793043037.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cO/7j/1793084653.zip" },
+          { name: "2nd Assignment (Ma’ruza)", deadline: "05-12-2026", score: "9 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/Ks/v_/1795332227.pdf", subFile: "https://lms.tuit.uz/uploads/activities/KK/cP/jw/1795670933.zip" },
+          { name: "Assignment (Amaliyot · PPTX)", deadline: "07-12-2026", score: "4.4 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KU/2i/1793043236.pptx", subFile: "https://lms.tuit.uz/uploads/activities/KK/ce/Pt/1796622985.pdf" },
+          { name: "Oraliq nazorat (Ma’ruza)", deadline: "19-12-2026", score: "— / 10", status: "pending" }
+        ]
+      },
+      {
+        id: "30882",
+        name: "Iqtisodiy siyosat",
+        credits: "5 credits",
+        grade: "49 / 50 (98% · Grade 5)",
+        teachers: "Lecture & Practice: Nuraliyeva Feruza Yangiboyevna",
+        url: "https://lms.tuit.uz/student/my-courses/show/30882",
+        plan: "https://lms.tuit.uz/student/calendar/30882",
+        attendance: "https://lms.tuit.uz/student/attendance/?subject_id=30882&semester_id=52",
+        tasks: [
+          { name: "ЗАДАНИЕ_№1 (Amaliyot)", deadline: "20-10-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/hr/1791191940.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cj/e6/1792127899.pdf" },
+          { name: "ЗАДАНИЕ_№1 (Ma’ruza)", deadline: "25-10-2026", score: "7 / 7", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/oj/1791193109.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cB/K5/1792652956.zip" },
+          { name: "ЗАДАНИЕ_№2 (Ma’ruza)", deadline: "10-11-2026", score: "7 / 7", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/oO/1791193601.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cw/tT/1793859423.zip" },
+          { name: "ЗАДАНИЕ_№2 (Amaliyot)", deadline: "10-11-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/o1/1791195047.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cw/uS/1793682968.docx" },
+          { name: "ЗАДАНИЕ_№3 (Ma’ruza)", deadline: "10-12-2026", score: "7 / 7", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/oJ/1791193998.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cQ/vz/1796097412.zip" },
+          { name: "ЗАДАНИЕ_№3 (Amaliyot)", deadline: "11-12-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/d4/1791199025.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/ce/sa/1796623974.docx" },
+          { name: "ЗАДАНИЕ_№4 (Amaliyot)", deadline: "14-12-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/dW/1791199491.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/ce/Vx/1796626482.docx" },
+          { name: "Oraliq nazorat (Ma’ruza)", deadline: "17-12-2026", score: "8 / 9", status: "ok" }
+        ]
+      },
+      {
+        id: "30881",
+        name: "Iqtisodiyotda ma'lumotlar tahlili",
+        credits: "5 credits",
+        grade: "49 / 50 (98% · Grade 5)",
+        teachers: "Lecture: Xakimov Saydaxror · Practice: Aliyev Sherzod",
+        url: "https://lms.tuit.uz/student/my-courses/show/30881",
+        plan: "https://lms.tuit.uz/student/calendar/30881",
+        attendance: "https://lms.tuit.uz/student/attendance/?subject_id=30881&semester_id=52",
+        tasks: [
+          { name: "Task 1 (Single-variable regression · 200+ words)", deadline: "27-10-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/1C/1791901911.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cp/5V/1792994795.zip" },
+          { name: "Assignment 1 (Ma’ruza)", deadline: "28-10-2026", score: "7 / 7", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/YW/1791894285.pdf", subFile: "https://lms.tuit.uz/uploads/activities/KK/cS/ya/1792834917.zip" },
+          { name: "Task 2 (World Bank regression model)", deadline: "03-11-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/1H/1791902125.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cS/46/1793625337.zip" },
+          { name: "Assignment 2 (Ma’ruza)", deadline: "18-11-2026", score: "7 / 7", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/Y7/1791894462.pdf", subFile: "https://lms.tuit.uz/uploads/activities/KK/cw/u8/1793683747.zip" },
+          { name: "Task 3 (narx.stat.uz regression & ANOVA)", deadline: "01-12-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/Ks/RC/1794974675.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cb/7r/1795424296.zip" },
+          { name: "Assignment 3 (Ma’ruza)", deadline: "09-12-2026", score: "7 / 7", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/YP/1791894695.pdf", subFile: "https://lms.tuit.uz/uploads/activities/KK/c7/KB/1795526822.zip" },
+          { name: "Task 4 (Topic analysis & presentation)", deadline: "13-12-2026", score: "5 / 5", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/Ks/0N/1796102080.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cx/Br/1796480040.zip" },
+          { name: "Oraliq nazorat (Ma’ruza)", deadline: "16-12-2026", score: "8 / 9", status: "ok" }
+        ]
+      },
+      {
+        id: "30990",
+        name: "Falsafa",
+        credits: "4 credits",
+        grade: "49 / 50 (98% · Grade 5)",
+        teachers: "Lecture & Practice: Tashkenbaeva Diyora Abdurashidovna",
+        url: "https://lms.tuit.uz/student/my-courses/show/30990",
+        plan: "https://lms.tuit.uz/student/calendar/30990",
+        attendance: "https://lms.tuit.uz/student/attendance/?subject_id=30990&semester_id=52",
+        tasks: [
+          { name: "Task 1 (Amaliyot)", deadline: "19-10-2026", score: "10 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/7c/1791783369.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cd/iK/1792035073.pdf" },
+          { name: "Task 2 (Amaliyot)", deadline: "19-11-2026", score: "10 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KU/9p/1794288925.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/c2/-I/1794978331.docx" },
+          { name: "Task 3 (Amaliyot)", deadline: "10-12-2026", score: "10 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/Ks/qD/1795687995.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/c0/dY/1796131087.pdf" },
+          { name: "Independent work (Ma’ruza)", deadline: "14-12-2026", score: "9 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/zd/1791959251.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cp/Tl/1792414644.docx" },
+          { name: "Oraliq nazorat (Ma’ruza)", deadline: "14-12-2026", score: "10 / 10", status: "ok" }
+        ]
+      },
+      {
+        id: "30878",
+        name: "Ekonometrikaga kirish",
+        credits: "5 credits",
+        grade: "34 / 50 (1 pending)",
+        teachers: "Lecture: Choy Byung Gwun · Practice: Muxiddinov Baxrom",
+        url: "https://lms.tuit.uz/student/my-courses/show/30878",
+        plan: "https://lms.tuit.uz/student/calendar/30878",
+        attendance: "https://lms.tuit.uz/student/attendance/?subject_id=30878&semester_id=52",
+        exam: "https://lms.tuit.uz/student/download/written/questions/3567/en",
+        tasks: [
+          { name: "1st Assignment (Ma’ruza)", deadline: "30-10-2026", score: "10 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/Vp/1791822474.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cB/6X/1793180279.pdf" },
+          { name: "Assessment during seminar (Amaliyot)", deadline: "07-11-2026", score: "6 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/KP/Wf/1791779463.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/cA/J9/1793858095.pdf" },
+          { name: "2nd Assignment, econometrics (Ma’ruza)", deadline: "04-12-2026", score: "10 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/Ks/vh/1795331331.pdf", subFile: "https://lms.tuit.uz/uploads/activities/KK/cW/e1/1795512160.doc" },
+          { name: "Topshiriq 2 (Amaliyot)", deadline: "09-12-2026", score: "8 / 10", status: "ok", teacherFile: "https://lms.tuit.uz/uploads/samples/KK/Ks/Ik/1795079754.docx", subFile: "https://lms.tuit.uz/uploads/activities/KK/c7/nv/1795585855.zip" },
+          { name: "Oraliq nazorat (Ma’ruza)", deadline: "19-12-2026", score: "— / 10", status: "pending" }
+        ]
+      }
+    ];
+
+    let activeFilter = "all";
+    let expandedCourses = new Set();
+    let state = { completedTasks: [], customTasks: [], achievements: [], notes: "", streak: 1, lmsCustom: [] };
+
+    function render() {
+      const total = COURSES.reduce((acc, c) => acc + c.tasks.length, 0);
+      document.getElementById("totalTasksKpi").textContent = total;
+
+      const nBtn = document.getElementById("notifBtn");
+      if (nBtn && "Notification" in window) {
+        if (Notification.permission === "granted") nBtn.textContent = "🔔 Alerts On";
+        else if (Notification.permission === "denied") nBtn.textContent = "🔕 Blocked";
+      }
+
+      const alerts = [];
+      COURSES.forEach(c => {
+        c.tasks.forEach(t => {
+          if (t.status === "pending") alerts.push({ type: "pending", title: `${c.name}: ${t.name}`, sub: `Grade pending (${t.score}) · Deadline: ${t.deadline}`, url: c.url });
+          if (t.status === "low") alerts.push({ type: "low", title: `${c.name}: ${t.name}`, sub: `Low score (${t.score}) — review or ask teacher`, url: t.teacherFile || c.url });
+        });
+      });
+      (state.lmsCustom || []).forEach(item => {
+        alerts.unshift({ type: "new", title: `NEW: ${item.title}`, sub: `Pinned announcement · ${item.date || "Today"}`, url: item.url || "https://lms.tuit.uz/student/my-courses" });
+      });
+
+      document.getElementById("alertCountBadge").textContent = `${alerts.length} active`;
+      document.getElementById("alertsList").innerHTML = alerts.map(a => `
+        <div class="t-row">
+          <div class="t-left">
+            <div class="t-name">${a.type === "new" ? "🆕 " : (a.type === "pending" ? "⏳ " : "⚠️ ")}${a.title}</div>
+            <div class="t-desc">${a.sub}</div>
+          </div>
+          <a class="chip blue" href="${a.url}" target="_blank" rel="noopener">Open ↗</a>
+        </div>
+      `).join("");
+
+      document.getElementById("filterBar").innerHTML =
+        `<button class="f-btn ${activeFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">All Subjects (6)</button>` +
+        COURSES.map(c => `<button class="f-btn ${activeFilter === c.id ? 'active' : ''}" onclick="setFilter('${c.id}')">${c.name}</button>`).join("");
+
+      const shown = activeFilter === "all" ? COURSES : COURSES.filter(c => c.id === activeFilter);
+      document.getElementById("courseList").innerHTML = shown.map(c => {
+        const isOpen = expandedCourses.has(c.id);
+        return `
+        <div class="course-card">
+          <div class="c-head" style="margin-bottom:${isOpen ? '12px' : '0'}; padding-bottom:${isOpen ? '12px' : '0'}; border-bottom:${isOpen ? '1px solid rgba(36,33,27,0.09)' : 'none'};" onclick="toggleCourse('${c.id}')">
+            <div>
+              <div class="c-title">${isOpen ? '▾ ' : '▸ '}${c.name}</div>
+              <div class="c-meta">${c.credits} · ${c.teachers} · ${c.tasks.length} tasks</div>
+            </div>
+            <div class="c-links" onclick="event.stopPropagation()">
+              <span class="chip mint">${c.grade}</span>
+              <a class="chip blue" href="${c.url}" target="_blank" rel="noopener">Course Tasks ↗</a>
+              <a class="chip" href="${c.plan}" target="_blank" rel="noopener">Curriculum ↗</a>
+              <a class="chip" href="${c.attendance}" target="_blank" rel="noopener">Attendance ↗</a>
+              ${c.exam ? `<a class="chip amber" href="${c.exam}" target="_blank" rel="noopener">Exam ↗</a>` : ''}
+            </div>
+          </div>
+          ${isOpen ? `<div class="task-list">
+            ${c.tasks.map(t => `
+              <div class="t-row">
+                <div class="t-left">
+                  <div class="t-name">${t.name}</div>
+                  <div class="t-desc">Deadline: ${t.deadline}</div>
+                </div>
+                <div class="t-right">
+                  <span class="score ${t.status === 'pending' ? 'pending' : (t.status === 'low' ? 'low' : '')}">${t.score}</span>
+                  ${t.teacherFile ? `<a class="chip blue" href="${t.teacherFile}" target="_blank" rel="noopener">Teacher ↗</a>` : ''}
+                  ${t.subFile ? `<a class="chip" href="${t.subFile}" target="_blank" rel="noopener">My File ↗</a>` : ''}
+                </div>
+              </div>
+            `).join("")}
+          </div>` : ''}
+        </div>`;
+      }).join("");
+
+      const custom = state.lmsCustom || [];
+      document.getElementById("customLmsList").innerHTML = custom.length ? custom.map(item => `
+        <div class="t-row">
+          <div class="t-left">
+            <div class="t-name">${item.title}</div>
+            <div class="t-desc">Pinned ${item.date || ''}</div>
+          </div>
+          <div class="t-right">
+            ${item.url ? `<a class="chip blue" href="${item.url}" target="_blank" rel="noopener">Open LMS ↗</a>` : ''}
+            <button class="chip" style="cursor:pointer;" onclick="delLms('${item.id}')">✕</button>
+          </div>
+        </div>
+      `).join("") : `<div class="t-desc">No extra new-term announcements pinned yet.</div>`;
+    }
+
+    function setFilter(id) { activeFilter = id; render(); }
+    function toggleCourse(id) {
+      if (expandedCourses.has(id)) expandedCourses.delete(id);
+      else expandedCourses.add(id);
+      render();
+    }
+    function delLms(id) {
+      state.lmsCustom = (state.lmsCustom || []).filter(x => x.id !== id);
+      render();
+      window.saveAppState(state);
+    }
+
+    function enableNotifications() {
+      if (!("Notification" in window)) { alert("This browser does not support desktop notifications."); return; }
+      Notification.requestPermission().then(perm => {
+        render();
+        if (perm === "granted") {
+          new Notification("TUIT LMS Hub Alerts Enabled", {
+            body: "You will now get macOS notifications whenever new LMS tasks are pinned or tested."
+          });
+        }
+      });
+    }
+
+    function sendTestNotif() {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "granted") {
+        new Notification("🎓 TUIT LMS Reminder", {
+          body: "2 pending Oraliq nazorat grades (Mikroiqtisodiyot 1 & Ekonometrikaga kirish). Click Live LMS to check!"
+        });
+      } else {
+        enableNotifications();
+      }
+    }
+
+    document.getElementById("addLmsBtn").onclick = () => {
+      const inp = document.getElementById("lmsTitle");
+      const urlInp = document.getElementById("lmsUrl");
+      const title = inp.value.trim();
+      if (!title) return;
+      let url = urlInp.value.trim();
+      if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+      if (!state.lmsCustom) state.lmsCustom = [];
+      state.lmsCustom.unshift({ id: "lms-" + Date.now(), title, url, date: new Date().toLocaleDateString() });
+      inp.value = ""; urlInp.value = "";
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("🆕 New TUIT LMS Assignment Added", { body: title });
+      }
+      render();
+      window.saveAppState(state);
+    };
+
+    window.initDailySpaceShell("lms");
+    window.fetchAppState().then(s => { state = s; render(); });
+  </script>
+</body>
+</html>

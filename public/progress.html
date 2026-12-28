@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Progress · Timberline Workspace</title>
+  <link rel="icon" type="image/jpeg" href="./logo-icon.jpg?v=1" />
+  <link rel="stylesheet" href="./shell.css?v=9" />
+  <style>
+    .stat-num { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .track-row { display: flex; flex-direction: column; gap: 6px; padding: 11px 0; border-bottom: 1px solid rgba(36, 33, 27, 0.08); }
+    .track-row:last-child { border-bottom: none; }
+    .track-row-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 700; }
+    .track-row-head a { color: var(--ink); text-decoration: none; }
+    .track-row-head a:hover { color: var(--terra); }
+    .track-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .mini-tag {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--sand); color: var(--muted);
+    }
+    .mini-tag.ok { background: var(--sage); color: var(--olive); }
+    .mini-tag.warn { background: var(--ochre-soft); color: #7c5816; }
+    .mini-tag.miss { background: var(--terra-soft); color: #8c361c; }
+
+    .attn-list { display: flex; flex-direction: column; gap: 8px; }
+    .attn-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 13px; border-radius: 13px;
+      background: rgba(255, 252, 246, 0.76); border: 1px solid rgba(36, 33, 27, 0.08);
+    }
+    .attn-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .attn-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-weight: 500; }
+
+    .heatmap { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; margin-top: 10px; }
+    .hm-cell { aspect-ratio: 1 / 1; border-radius: 6px; background: rgba(36, 33, 27, 0.12); }
+    .hm-cell.l1 { background: #b8c2a0; }
+    .hm-cell.l2 { background: #89966f; }
+    .hm-cell.l3 { background: var(--ochre); }
+    .hm-cell.l4 { background: var(--terra); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="shellSidebar"></aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h1 class="title-with-ico"><svg class="ico lg" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>Learning &amp; Course Progress</h1>
+          <p>TUIT LMS, Cybersecurity, AI Engineering &amp; Arabic Study — completions, pending &amp; missed items</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn sage" id="wpCycleBtn">Study</button>
+          <button class="btn" id="checkInBtn">Check in</button>
+        </div>
+      </div>
+
+      <!-- Overall Learning KPIs -->
+      <div class="grid-3">
+        <div class="glass-card olive" style="display:flex; align-items:center; gap:16px;">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 72 72"><circle class="ring-bg" cx="36" cy="36" r="32"></circle><circle class="ring-fg" id="overallRing" cx="36" cy="36" r="32"></circle></svg>
+            <div class="ring-val" id="overallPct">0%</div>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.74;">Courses &amp; LMS</div>
+            <div style="font-size:20px; font-weight:800; margin-top:2px;" id="overallDone">0 Completed</div>
+            <div class="card-sub" id="overallTotal">across 4 study tracks</div>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-sub" style="text-transform:uppercase; letter-spacing:0.07em;">Needs Attention</div>
+          <div class="stat-num" id="attnVal" style="color:var(--terra);">0 items</div>
+          <div class="card-sub" id="attnSub">Pending grades, low scores &amp; missed days</div>
+        </div>
+
+        <div class="glass-card sage">
+          <div class="card-sub" style="text-transform:uppercase; letter-spacing:0.07em;">Study Streak &amp; GPA</div>
+          <div class="stat-num" id="streakVal" style="color:var(--olive);">2 days 🔥</div>
+          <div class="card-sub" id="lastCheckInLbl">TUIT GPA: 3.90 · III Semester</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Course & Track Breakdown -->
+        <div class="glass-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Course &amp; Track Status</div>
+              <div class="card-sub">Click any course to open its dedicated page</div>
+            </div>
+          </div>
+          <div id="trackBreakdown"></div>
+        </div>
+
+        <!-- Needs Attention: Missed, Pending & Low Scores -->
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="glass-card" style="border-left:5px solid var(--terra);">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">⚠️ Missed, Pending &amp; Review Items</div>
+                <div class="card-sub">Live check across TUIT LMS &amp; Cyber Sprint Calendar</div>
+              </div>
+              <span class="pill-badge terra" id="attnBadge">0</span>
+            </div>
+            <div class="attn-list" id="attnList"></div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:6px;">
+              <div>
+                <div class="card-title">Study Activity Heatmap</div>
+                <div class="card-sub">Roadmap completions, LMS progress &amp; study streak</div>
+              </div>
+            </div>
+            <div class="heatmap" id="heatmap"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./sync.js?v=1"></script>
+  <script src="./shell.js?v=15"></script>
+  <script>
+    // TUIT LMS snapshot (synced with lms.html)
+    const LMS_SUMMARY = {
+      gpa: "3.90",
+      totalTasks: 37,
+      completedOk: 33,
+      pending: [
+        { course: "Mikroiqtisodiyot 1", task: "Oraliq nazorat (Ma’ruza)", deadline: "19-12-2026", score: "— / 10", url: "./lms.html" },
+        { course: "Ekonometrikaga kirish", task: "Oraliq nazorat (Ma’ruza)", deadline: "19-12-2026", score: "— / 10", url: "./lms.html" }
+      ],
+      lowScores: [
+        { course: "Statistika (M)", task: "Assignment-1 (Amaliyot)", deadline: "13-10-2026", score: "0 / 5", url: "./lms.html" },
+        { course: "Statistika (M)", task: "Assignment-2 (Amaliyot)", deadline: "13-11-2026", score: "1 / 5", url: "./lms.html" }
+      ]
+    };
+
+    const SPRINT_DAYS = [
+      { id: "d-0104", date: "Jan 4", title: "OverTheWire: Bandit levels 0–2" },
+      { id: "d-0105", date: "Jan 5", title: "Linux file permissions" },
+      { id: "d-0106", date: "Jan 6", title: "OverTheWire: Bandit levels 6–8" },
+      { id: "d-0107", date: "Jan 7", title: "Practice grep, find, and pipes" },
+      { id: "d-0108", date: "Jan 8", title: "Review Week 1 notes" },
+      { id: "d-0109", date: "Jan 9", title: "TryHackMe Pre Security" },
+      { id: "d-0110", date: "Jan 10", rest: true },
+      { id: "d-0111", date: "Jan 11", title: "DNS & domain resolution" },
+      { id: "d-0112", date: "Jan 12", title: "HTTP/HTTPS & status codes" },
+      { id: "d-0113", date: "Jan 13", title: "Ports & protocols" },
+      { id: "d-0114", date: "Jan 14", title: "Practice curl -I" },
+      { id: "d-0115", date: "Jan 15", title: "Install Homebrew" },
+      { id: "d-0116", date: "Jan 16", title: "Install nmap & localhost scan" },
+      { id: "d-0117", date: "Jan 17", rest: true },
+      { id: "d-0118", date: "Jan 18", title: "Python basics" },
+      { id: "d-0119", date: "Jan 19", title: "Python HTTP & JSON" },
+      { id: "d-0120", date: "Jan 20", title: "Mini URL status checker" },
+      { id: "d-0121", date: "Jan 21", title: "Week 3 recap" },
+      { id: "d-0122", date: "Jan 22", title: "OWASP Top 10 overview" },
+      { id: "d-0123", date: "Jan 23", title: "Broken Access Control & IDOR" },
+      { id: "d-0124", date: "Jan 24", rest: true },
+      { id: "d-0125", date: "Jan 25", title: "XSS fundamentals" },
+      { id: "d-0126", date: "Jan 26", title: "SQL Injection defense" },
+      { id: "d-0127", date: "Jan 27", title: "Burp Suite setup" },
+      { id: "d-0128", date: "Jan 28", title: "TryHackMe Web Fundamentals" },
+      { id: "d-0129", date: "Jan 29", title: "Recon methodology" },
+      { id: "d-0130", date: "Jan 30", title: "First mini pentest report" },
+      { id: "d-0131", date: "Jan 31", rest: true },
+      { id: "d-0201", date: "Feb 1", title: "Publish study notes to GitHub" },
+      { id: "d-0202", date: "Feb 2", title: "Polish pentest report" },
+      { id: "d-0203", date: "Feb 3", title: "Review weak areas" },
+      { id: "d-0204", date: "Feb 4", title: "Month 1 complete" }
+    ];
+
+    let state = { completedTasks: [], extraDaysOff: {}, lmsCustom: [], streak: 1, lastCheckIn: null };
+
+    function calcTrack(key) {
+      const items = (window.MCC_ROADMAP[key] || []).flatMap(p => p.items);
+      const completed = state.completedTasks || [];
+      const done = items.filter(i => completed.includes(i.id)).length;
+      return { done, total: items.length, left: items.length - done, pct: items.length ? Math.round((done / items.length) * 100) : 0 };
+    }
+
+    function render() {
+      const cyber = calcTrack("cyber");
+      const ai = calcTrack("ai");
+      const arabic = calcTrack("arabic");
+      const completed = state.completedTasks || [];
+
+      // Check Cyber Sprint missed vs done
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const extraOff = state.extraDaysOff || {};
+      const activeSprint = SPRINT_DAYS.filter((d, i) => !d.rest && extraOff[Math.floor(i / 7)] !== d.id);
+      const sprintDone = activeSprint.filter(d => completed.includes(d.id)).length;
+      const sprintMissed = activeSprint.filter(d => {
+        const ts = new Date(2027, parseInt(d.id.slice(2, 4), 10) - 1, parseInt(d.id.slice(4, 6), 10)).getTime();
+        return ts < todayStart && !completed.includes(d.id);
+      });
+
+      const lmsDone = LMS_SUMMARY.completedOk;
+      const lmsTotal = LMS_SUMMARY.totalTasks + (state.lmsCustom || []).length;
+      const lmsPct = Math.round((lmsDone / Math.max(1, lmsTotal)) * 100);
+
+      const totalDone = lmsDone + cyber.done + ai.done + arabic.done + sprintDone;
+      const totalAll = lmsTotal + cyber.total + ai.total + arabic.total + activeSprint.length;
+      const overallPct = totalAll ? Math.round((totalDone / totalAll) * 100) : 0;
+
+      document.getElementById("overallPct").textContent = overallPct + "%";
+      document.getElementById("overallDone").textContent = `${totalDone} Completed`;
+      document.getElementById("overallTotal").textContent = `of ${totalAll} course, sprint & LMS items`;
+      const ring = document.getElementById("overallRing");
+      if (ring) {
+        const c = 2 * Math.PI * 32;
+        ring.style.strokeDasharray = c.toFixed(2);
+        ring.style.strokeDashoffset = (c * (1 - overallPct / 100)).toFixed(2);
+      }
+
+      // Build Attention list (LMS pending + LMS low scores + pinned LMS + missed Cyber Sprint days)
+      const attn = [];
+      (state.lmsCustom || []).forEach(p => {
+        attn.push({ icon: "🆕", title: `LMS Pinned: ${p.title}`, sub: `Added ${p.date || 'recently'}`, href: p.url || "/lms.html", cta: "Open ↗" });
+      });
+      LMS_SUMMARY.pending.forEach(p => {
+        attn.push({ icon: "⏳", title: `${p.course} · ${p.task}`, sub: `Grade pending (${p.score}) · Deadline ${p.deadline}`, href: p.url, cta: "LMS ↗" });
+      });
+      LMS_SUMMARY.lowScores.forEach(l => {
+        attn.push({ icon: "⚠️", title: `${l.course} · ${l.task}`, sub: `Low score (${l.score}) — review or follow up`, href: l.url, cta: "Review ↗" });
+      });
+      sprintMissed.forEach(d => {
+        attn.push({ icon: "❗", title: `Missed Cyber Day (${d.date}): ${d.title}`, sub: "Past study day not yet checked off", href: "/cybersecurity.html", cta: "Catch up ↗" });
+      });
+
+      document.getElementById("attnVal").textContent = `${attn.length} item${attn.length === 1 ? '' : 's'}`;
+      document.getElementById("attnBadge").textContent = `${attn.length} active`;
+      document.getElementById("attnSub").textContent = `${LMS_SUMMARY.pending.length} pending · ${LMS_SUMMARY.lowScores.length} low score · ${sprintMissed.length} missed`;
+      document.getElementById("attnList").innerHTML = attn.length ? attn.map(a => `
+        <div class="attn-row">
+          <div>
+            <div class="attn-title">${a.icon} ${a.title}</div>
+            <div class="attn-sub">${a.sub}</div>
+          </div>
+          <a class="rm-link" href="${a.href}">${a.cta}</a>
+        </div>
+      `).join("") : `<div class="card-sub">No missed or pending items — you're completely on track!</div>`;
+
+      // Streak & Check-in
+      const streak = state.streak || 1;
+      document.getElementById("streakVal").textContent = `${streak} day${streak === 1 ? '' : 's'} 🔥`;
+      document.getElementById("lastCheckInLbl").textContent = `TUIT GPA ${LMS_SUMMARY.gpa} · ${state.lastCheckIn ? 'Checked in ' + state.lastCheckIn : 'Not checked in today'}`;
+      const today = new Date().toISOString().slice(0, 10);
+      const cb = document.getElementById("checkInBtn");
+      cb.disabled = state.lastCheckIn === today;
+      cb.textContent = state.lastCheckIn === today ? "Checked in ✓" : "Check in";
+
+      // Track breakdown
+      const rows = [
+        {
+          name: "🎓 TUIT LMS (III Semester)", href: "./lms.html", pct: lmsPct,
+          right: `${lmsDone} / ${lmsTotal} (${lmsPct}%)`,
+          tags: [
+            { cls: "ok", text: `GPA ${LMS_SUMMARY.gpa}` },
+            { cls: "warn", text: `${LMS_SUMMARY.pending.length} pending` },
+            { cls: "miss", text: `${LMS_SUMMARY.lowScores.length} low score` }
+          ]
+        },
+        {
+          name: "🛡 Cybersecurity Roadmap", href: "./cybersecurity.html", pct: cyber.pct,
+          right: `${cyber.done} / ${cyber.total} (${cyber.pct}%)`,
+          tags: [
+            { cls: "ok", text: `${cyber.done} completed` },
+            { cls: "", text: `${cyber.left} remaining` }
+          ]
+        },
+        {
+          name: "📅 Cyber Sprint 1 Calendar", href: "./cybersecurity.html", pct: Math.round((sprintDone / Math.max(1, activeSprint.length)) * 100),
+          right: `${sprintDone} / ${activeSprint.length} study days`,
+          tags: [
+            { cls: "ok", text: `${sprintDone} done` },
+            { cls: sprintMissed.length ? "miss" : "", text: `${sprintMissed.length} missed` },
+            { cls: "", text: `${activeSprint.length - sprintDone - sprintMissed.length} upcoming` }
+          ]
+        },
+        {
+          name: "🤖 AI Engineering & Builds", href: "./ai-engineering.html", pct: ai.pct,
+          right: `${ai.done} / ${ai.total} (${ai.pct}%)`,
+          tags: [
+            { cls: "ok", text: `${ai.done} completed` },
+            { cls: "", text: `${ai.left} remaining` }
+          ]
+        },
+        {
+          name: "📖 Arabic Study", href: "./arabic-study.html", pct: arabic.pct,
+          right: `${arabic.done} / ${arabic.total} (${arabic.pct}%)`,
+          tags: [
+            { cls: "ok", text: `${arabic.done} completed` },
+            { cls: "", text: `${arabic.left} remaining` }
+          ]
+        }
+      ];
+
+      document.getElementById("trackBreakdown").innerHTML = rows.map(r => `
+        <div class="track-row">
+          <div class="track-row-head">
+            <a href="${r.href}">${r.name}</a>
+            <span style="color:var(--muted);">${r.right}</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" style="width:${r.pct}%;"></div></div>
+          <div class="track-meta">
+            ${r.tags.map(t => `<span class="mini-tag ${t.cls}">${t.text}</span>`).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      const levels = ["", "l1", "l2", "l3", "l4"];
+      const activeCells = Math.min(28, cyber.done + ai.done + arabic.done + sprintDone + streak);
+      document.getElementById("heatmap").innerHTML = Array.from({ length: 28 }, (_, i) => {
+        const lv = i < activeCells ? levels[(i % 4) + 1] : "";
+        return `<div class="hm-cell ${lv}"></div>`;
+      }).join("");
+    }
+
+    document.getElementById("checkInBtn").onclick = () => {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastCheckIn !== today) {
+        state.streak = (state.streak || 0) + 1;
+        state.lastCheckIn = today;
+        render();
+        window.saveAppState(state);
+      }
+    };
+
+    window.initDailySpaceShell("progress");
+    window.fetchAppState().then(s => { state = s; render(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Cybersecurity · Timberline Workspace</title>
+  <link rel="icon" type="image/jpeg" href="./logo-icon.jpg?v=1" />
+  <link rel="stylesheet" href="./shell.css?v=9" />
+  <style>
+    .cyber-grid { display: grid; grid-template-columns: 0.95fr 1.15fr; gap: 18px; align-items: start; }
+    @media (max-width: 1020px) { .cyber-grid { grid-template-columns: 1fr; } }
+
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      text-align: center; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-day {
+      background: rgba(255, 252, 246, 0.72); border: 1px solid rgba(36, 33, 27, 0.08);
+      border-radius: 12px; padding: 7px 4px; text-align: center; cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+    .cal-day:hover { transform: translateY(-2px); background: #fff; }
+    .cal-day.selected { background: var(--olive); color: #fff; border-color: var(--olive); }
+    .cal-day.done { background: rgba(71, 82, 56, 0.24); border-color: var(--olive-mid); }
+    .cal-day.done.selected { background: var(--olive); color: #fff; }
+    .cal-day.rest { background: var(--ochre-soft); }
+    .cal-day.rest.selected { background: var(--ochre); color: #fff; }
+    .cal-date { font-size: 13px; font-weight: 800; line-height: 1.1; }
+    .cal-mon { font-size: 9.5px; font-weight: 700; opacity: 0.72; text-transform: uppercase; margin-top: 2px; }
+
+    .cal-detail {
+      margin-top: 14px; padding: 14px 16px; border-radius: 16px;
+      background: rgba(255, 252, 246, 0.80); border: 1px solid rgba(36, 33, 27, 0.09);
+    }
+    .fl-bricks {
+      display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 10px;
+    }
+    .fl-brick { height: 7px; border-radius: 3px; background: rgba(36, 33, 27, 0.12); }
+    .fl-brick.on { background: var(--terra); }
+    .fl-brick.cur { background: var(--olive); }
+
+    .off-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-top: 10px; }
+    .off-col { display: flex; flex-direction: column; gap: 4px; }
+    .off-col span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+    .off-col select {
+      font-family: inherit; font-size: 12px; font-weight: 600; color: var(--ink);
+      background: rgba(255, 252, 246, 0.85); border: 1px solid rgba(36, 33, 27, 0.14);
+      border-radius: 10px; padding: 6px 8px; outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="shellSidebar"></aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h1 class="title-with-ico"><svg class="ico lg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Cybersecurity</h1>
+          <p>12-Week Roadmap &amp; Jan–Feb 2027 Sprint 1 Calendar</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn sage" id="wpCycleBtn">Study</button>
+          <a class="btn dark" href="./progress.html"><svg class="ico sm" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>Progress</a>
+        </div>
+      </div>
+
+      <!-- Track Progress Hero -->
+      <div class="glass-card olive" style="display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:16px;">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 72 72"><circle class="ring-bg" cx="36" cy="36" r="32"></circle><circle class="ring-fg" id="trackRing" cx="36" cy="36" r="32"></circle></svg>
+            <div class="ring-val" id="trackPct">0%</div>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.72;">Cybersecurity Track</div>
+            <div style="font-size:21px; font-weight:800; margin-top:2px;" id="trackHeadline">0 of 9 Roadmap Milestones</div>
+            <div class="card-sub" id="sprintHeadline">Sprint 1 Calendar: 0 / 28 study days completed</div>
+          </div>
+        </div>
+        <a class="btn" href="https://tryhackme.com/path/outline/presecurity" target="_blank" rel="noopener">Open TryHackMe ↗</a>
+      </div>
+
+      <div class="cyber-grid">
+        <!-- Roadmap Card -->
+        <div class="glass-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Cybersecurity Roadmap</div>
+              <div class="card-sub">Check off milestones as you complete labs</div>
+            </div>
+            <span class="pill-badge terra" id="rmCount">0 / 9</span>
+          </div>
+          <div id="cyberRoadmap"></div>
+        </div>
+
+        <!-- Sprint 1 Calendar -->
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="glass-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Jan–Feb 2027 · Sprint 1</div>
+                <div class="card-sub">Daily date-gated study calendar</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn sage" style="padding:6px 11px;" onclick="stepCal(-1)">‹</button>
+                <button class="btn sage" style="padding:6px 11px;" onclick="selectCal(getInitialCalId())">Today</button>
+                <button class="btn sage" style="padding:6px 11px;" onclick="stepCal(1)">›</button>
+              </div>
+            </div>
+
+            <div class="cal-weekdays">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+
+            <div class="cal-detail" id="calDetail"></div>
+            <div class="fl-bricks" id="calBricks"></div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:6px;">
+              <div>
+                <div class="card-title">Weekly Extra Day Off</div>
+                <div class="card-sub">Pick 1 extra rest day per week (Sundays are always off)</div>
+              </div>
+            </div>
+            <div class="off-grid" id="extraOffGrid"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./sync.js?v=1"></script>
+  <script src="./shell.js?v=15"></script>
+  <script>
+    const CYBER_CALENDAR = [
+      { id: "d-0104", date: "Jan 4", title: "OverTheWire: Bandit levels 0–2 (pwd, ls, cd)", url: "https://overthewire.org/wargames/bandit/", yt: "https://www.youtube.com/watch?v=zV-g5YS7T-0" },
+      { id: "d-0105", date: "Jan 5", title: "Linux file permissions (chmod, ls -la)", yt: "https://www.youtube.com/watch?v=52i3_bZ-46s" },
+      { id: "d-0106", date: "Jan 6", title: "OverTheWire: Bandit levels 6–8", url: "https://overthewire.org/wargames/bandit/", yt: "https://www.youtube.com/watch?v=zV-g5YS7T-0" },
+      { id: "d-0107", date: "Jan 7", title: "Practice grep, find, and pipes (|)", yt: "https://www.youtube.com/watch?v=Ztq1793EmKA" },
+      { id: "d-0108", date: "Jan 8", title: "Review Week 1 notes & cheat sheet" },
+      { id: "d-0109", date: "Jan 9", title: "TryHackMe Pre Security: Intro to Cyber", url: "https://tryhackme.com/path/outline/presecurity" },
+      { id: "d-0110", date: "Jan 10", title: "Sunday — Rest Day (Recharge!)", rest: true },
+      { id: "d-0111", date: "Jan 11", title: "DNS & how domains resolve (try dig)" },
+      { id: "d-0112", date: "Jan 12", title: "HTTP/HTTPS requests & status codes" },
+      { id: "d-0113", date: "Jan 13", title: "Ports & protocols (22 SSH, 80 HTTP, 443 HTTPS)" },
+      { id: "d-0114", date: "Jan 14", title: "Practice curl -I on test sites" },
+      { id: "d-0115", date: "Jan 15", title: "Install Homebrew on MacBook", url: "https://brew.sh/" },
+      { id: "d-0116", date: "Jan 16", title: "Install nmap & scan localhost only" },
+      { id: "d-0117", date: "Jan 17", title: "Sunday — Rest Day (Recharge!)", rest: true },
+      { id: "d-0118", date: "Jan 18", title: "Python basics: variables & loops", url: "https://docs.python.org/3/tutorial/", yt: "https://www.youtube.com/watch?v=rfscVS0vtbw" },
+      { id: "d-0119", date: "Jan 19", title: "Python: HTTP requests & JSON parsing", url: "https://docs.python.org/3/tutorial/", yt: "https://www.youtube.com/watch?v=UrsmFxEIp5k" },
+      { id: "d-0120", date: "Jan 20", title: "Build a mini URL status checker script" },
+      { id: "d-0121", date: "Jan 21", title: "Week 3 recap & terminal speed drill" },
+      { id: "d-0122", date: "Jan 22", title: "OWASP Top 10 overview", url: "https://owasp.org/www-project-top-ten/" },
+      { id: "d-0123", date: "Jan 23", title: "Broken Access Control & IDOR concept", url: "https://portswigger.net/web-security/access-control" },
+      { id: "d-0124", date: "Jan 24", title: "Sunday — Rest Day (Recharge!)", rest: true },
+      { id: "d-0125", date: "Jan 25", title: "XSS fundamentals in PortSwigger lab", url: "https://portswigger.net/web-security/cross-site-scripting" },
+      { id: "d-0126", date: "Jan 26", title: "SQL Injection defense (parameterized queries)", url: "https://portswigger.net/web-security/sql-injection" },
+      { id: "d-0127", date: "Jan 27", title: "Burp Suite setup & intercepting local traffic", url: "https://portswigger.net/burp/communitydownload" },
+      { id: "d-0128", date: "Jan 28", title: "TryHackMe: Web Fundamentals intro", url: "https://tryhackme.com/path/outline/jrpenetrationtester" },
+      { id: "d-0129", date: "Jan 29", title: "Recon methodology: scoping & rules" },
+      { id: "d-0130", date: "Jan 30", title: "Write your first mini pentest report" },
+      { id: "d-0131", date: "Jan 31", title: "Sunday — Rest Day (Recharge!)", rest: true },
+      { id: "d-0201", date: "Feb 1", title: "Publish your study notes to GitHub", url: "https://github.com/" },
+      { id: "d-0202", date: "Feb 2", title: "Polish your first pentest report draft" },
+      { id: "d-0203", date: "Feb 3", title: "Review weak areas & redo 1 favorite lab" },
+      { id: "d-0204", date: "Feb 4", title: "Month 1 complete — plan Month 2 sprint!" }
+    ];
+
+    function getInitialCalId() {
+      const now = new Date();
+      const key = `d-${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+      return CYBER_CALENDAR.some(d => d.id === key) ? key : CYBER_CALENDAR[0].id;
+    }
+
+    let selectedCalId = getInitialCalId();
+    let state = { completedTasks: [], extraDaysOff: {} };
+
+    function toggleTask(id) {
+      const list = state.completedTasks || [];
+      state.completedTasks = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+      render();
+      window.saveAppState(state);
+    }
+    function selectCal(id) { selectedCalId = id; render(); }
+    function stepCal(delta) {
+      const i = Math.max(0, CYBER_CALENDAR.findIndex(d => d.id === selectedCalId));
+      const next = Math.min(CYBER_CALENDAR.length - 1, Math.max(0, i + delta));
+      selectedCalId = CYBER_CALENDAR[next].id;
+      render();
+    }
+    function setExtraOff(wk, dayId) {
+      if (!state.extraDaysOff) state.extraDaysOff = {};
+      if (dayId) state.extraDaysOff[wk] = dayId;
+      else delete state.extraDaysOff[wk];
+      render();
+      window.saveAppState(state);
+    }
+
+    function render() {
+      const items = window.MCC_ROADMAP.cyber.flatMap(p => p.items);
+      const completed = state.completedTasks || [];
+      const rmDone = items.filter(i => completed.includes(i.id)).length;
+      const pct = items.length ? Math.round((rmDone / items.length) * 100) : 0;
+
+      document.getElementById("trackPct").textContent = pct + "%";
+      document.getElementById("rmCount").textContent = `${rmDone} / ${items.length}`;
+      document.getElementById("trackHeadline").textContent = `${rmDone} of ${items.length} Roadmap Milestones`;
+      const ring = document.getElementById("trackRing");
+      if (ring) {
+        const c = 2 * Math.PI * 32;
+        ring.style.strokeDasharray = c.toFixed(2);
+        ring.style.strokeDashoffset = (c * (1 - pct / 100)).toFixed(2);
+      }
+
+      window.renderRoadmapTrack("cyberRoadmap", "cyber", state, "toggleTask");
+
+      // Calendar
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const dayTs = (id) => new Date(2027, parseInt(id.slice(2, 4), 10) - 1, parseInt(id.slice(4, 6), 10)).getTime();
+      const isExtraOff = (idx) => (state.extraDaysOff || {})[Math.floor(idx / 7)] === CYBER_CALENDAR[idx].id;
+      const isRest = (idx) => Boolean(CYBER_CALENDAR[idx].rest) || isExtraOff(idx);
+      const getLock = (idx) => {
+        const d = CYBER_CALENDAR[idx];
+        if (isRest(idx)) return null;
+        if (todayStart < dayTs(d.id)) return `Unlocks ${d.date}`;
+        let p = idx - 1;
+        while (p >= 0 && isRest(p)) p--;
+        if (p >= 0 && !completed.includes(CYBER_CALENDAR[p].id)) return `Complete ${CYBER_CALENDAR[p].date} first`;
+        return null;
+      };
+
+      const activeDays = CYBER_CALENDAR.filter((_, i) => !isRest(i));
+      const doneDays = activeDays.filter(d => completed.includes(d.id)).length;
+      document.getElementById("sprintHeadline").textContent = `Sprint 1 Calendar: ${doneDays} / ${activeDays.length} study days completed`;
+
+      document.getElementById("calGrid").innerHTML = CYBER_CALENDAR.map((d, idx) => {
+        const rest = isRest(idx);
+        const done = completed.includes(d.id);
+        const sel = d.id === selectedCalId;
+        const [mon, num] = d.date.split(" ");
+        return `<div class="cal-day ${rest ? 'rest' : ''} ${done ? 'done' : ''} ${sel ? 'selected' : ''}" onclick="selectCal('${d.id}')">
+          <div class="cal-date">${num}</div>
+          <div class="cal-mon">${rest ? 'OFF' : mon}</div>
+        </div>`;
+      }).join("");
+
+      const selIdx = Math.max(0, CYBER_CALENDAR.findIndex(d => d.id === selectedCalId));
+      const sel = CYBER_CALENDAR[selIdx];
+      const selRest = isRest(selIdx);
+      const selDone = completed.includes(sel.id);
+      const selLock = getLock(selIdx);
+
+      if (selRest) {
+        document.getElementById("calDetail").innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong>${sel.date} · Rest Day</strong>
+            <span class="pill-badge">☀ Day Off</span>
+          </div>
+          <div class="card-sub">No tasks today. Recharge and continue fresh on your next study day!</div>
+        `;
+      } else {
+        const ytUrl = sel.yt || `https://www.youtube.com/results?search_query=${encodeURIComponent(sel.title + " cybersecurity tutorial")}`;
+        document.getElementById("calDetail").innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <strong>${sel.date} · Day ${selIdx + 1}</strong>
+            <span class="pill-badge ${selDone ? 'olive' : (selLock ? 'terra' : '')}">${selDone ? '✓ Completed' : (selLock ? '🔒 ' + selLock : 'Unlocked')}</span>
+          </div>
+          <label class="rm-item ${selDone ? 'done' : ''}" style="${selLock ? 'opacity:0.7; cursor:not-allowed;' : ''}">
+            <input type="checkbox" class="rm-check" ${selDone ? 'checked' : ''} ${selLock ? 'disabled' : ''} onchange="toggleTask('${sel.id}')" />
+            <span class="rm-text">${sel.title}</span>
+            <span class="rm-links">
+              ${!selLock ? `<a class="rm-link yt" href="${ytUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">YT ↗</a>` : ''}
+              ${!selLock && sel.url ? `<a class="rm-link" href="${sel.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open ↗</a>` : ''}
+            </span>
+          </label>
+        `;
+      }
+
+      document.getElementById("calBricks").innerHTML = activeDays.map(d =>
+        `<div class="fl-brick ${completed.includes(d.id) ? 'on' : (d.id === selectedCalId ? 'cur' : '')}"></div>`
+      ).join("");
+
+      const weeks = [];
+      for (let i = 0; i < CYBER_CALENDAR.length; i += 7) {
+        weeks.push({ wk: Math.floor(i / 7), days: CYBER_CALENDAR.slice(i, i + 7).filter(d => !d.rest) });
+      }
+      document.getElementById("extraOffGrid").innerHTML = weeks.map(w => {
+        const cur = (state.extraDaysOff || {})[w.wk] || "";
+        return `<div class="off-col">
+          <span>Week ${w.wk + 1}</span>
+          <select onchange="setExtraOff(${w.wk}, this.value)">
+            <option value="">None</option>
+            ${w.days.map(d => `<option value="${d.id}" ${cur === d.id ? 'selected' : ''}>${d.date}</option>`).join("")}
+          </select>
+        </div>`;
+      }).join("");
+    }
+
+    window.initDailySpaceShell("cyber");
+    window.fetchAppState().then(s => { state = s; render(); });
+  </script>
+</body>
+</html>

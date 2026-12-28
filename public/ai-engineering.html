@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI Engineering · Timberline Workspace</title>
+  <link rel="icon" type="image/jpeg" href="./logo-icon.jpg?v=1" />
+  <link rel="stylesheet" href="./shell.css?v=9" />
+  <style>
+    .ai-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .ai-grid { grid-template-columns: 1fr; } }
+
+    .phase-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pf-btn {
+      border: 1px solid rgba(36, 33, 27, 0.12); background: rgba(255, 252, 246, 0.80);
+      color: var(--ink); font-family: inherit; font-size: 11.5px; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all 0.14s ease;
+    }
+    .pf-btn:hover { background: #fff; }
+    .pf-btn.active { background: var(--olive); color: #fff; border-color: var(--olive); }
+
+    .build-card {
+      padding: 13px 14px; border-radius: 15px;
+      background: rgba(255, 252, 246, 0.88); border: 1px solid rgba(36, 33, 27, 0.09);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .build-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .build-name { font-size: 14px; font-weight: 800; color: var(--ink); }
+    .status-pill {
+      border: none; border-radius: 999px; padding: 4px 10px;
+      font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .status-pill.building { background: var(--ochre-soft); color: #7c5816; }
+    .status-pill.shipped { background: var(--sage); color: var(--olive); }
+    .status-pill.idea { background: var(--sand); color: var(--muted); }
+
+    .build-next {
+      font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.4;
+    }
+    .build-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .rm-link.cert { background: var(--ochre-soft); color: #7c5816; }
+    .rm-link.cert:hover { background: var(--ochre); color: #fff; }
+
+    .plat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 560px) { .plat-grid { grid-template-columns: 1fr; } }
+    .plat-card {
+      display: flex; flex-direction: column; gap: 3px; text-decoration: none;
+      padding: 10px 12px; border-radius: 13px;
+      background: rgba(255, 252, 246, 0.90); border: 1px solid rgba(36, 33, 27, 0.10);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .plat-card:hover { transform: translateY(-2px); border-color: var(--terra); }
+    .plat-name { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+    .plat-desc { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.3; }
+
+    .add-build-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .add-build-row input {
+      flex: 1; min-width: 130px; font-family: inherit; font-size: 12.5px; color: var(--ink);
+      background: rgba(255, 252, 246, 0.90); border: 1px solid rgba(36, 33, 27, 0.14);
+      border-radius: 11px; padding: 8px 10px; outline: none;
+    }
+    .add-build-row input:focus { border-color: var(--terra); }
+
+    textarea.ai-notes {
+      width: 100%; min-height: 135px; resize: vertical;
+      font-family: inherit; font-size: 13px; line-height: 1.55;
+      color: var(--ink); background: rgba(255, 252, 246, 0.90);
+      border: 1px solid rgba(36, 33, 27, 0.14); border-radius: 13px; padding: 11px 13px; outline: none;
+    }
+    textarea.ai-notes:focus { border-color: var(--terra); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="shellSidebar"></aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h1 class="title-with-ico"><svg class="ico lg" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>AI Engineering</h1>
+          <p>Python Foundations, LLM APIs, Agents, RAG &amp; Dual-Platform Builds</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn sage" id="wpCycleBtn">Study</button>
+          <a class="btn dark" href="./progress.html"><svg class="ico sm" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>Progress</a>
+        </div>
+      </div>
+
+      <!-- Track Progress Hero -->
+      <div class="glass-card olive" style="display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:16px;">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 72 72"><circle class="ring-bg" cx="36" cy="36" r="32"></circle><circle class="ring-fg" id="trackRing" cx="36" cy="36" r="32"></circle></svg>
+            <div class="ring-val" id="trackPct">0%</div>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.74;">AI Engineering Track</div>
+            <div style="font-size:21px; font-weight:800; margin-top:2px;" id="trackHeadline">0 of 9 Milestones Completed</div>
+            <div class="card-sub" id="buildsSummary">2 active builds · Synced with Progress</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn" href="https://aistudio.google.com/" target="_blank" rel="noopener">AI Studio ↗</a>
+          <a class="btn sage" href="https://github.com/" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+      </div>
+
+      <div class="ai-grid">
+        <!-- Left: Filterable Roadmap -->
+        <div class="glass-card">
+          <div class="card-head" style="margin-bottom:10px;">
+            <div>
+              <div class="card-title">AI Engineering Roadmap</div>
+              <div class="card-sub">Filter by phase and check off milestones as you ship</div>
+            </div>
+            <span class="pill-badge terra" id="rmCount">0 / 9</span>
+          </div>
+          <div class="phase-filters" id="phaseFilters"></div>
+          <div id="aiRoadmap"></div>
+        </div>
+
+        <!-- Right: Active Builds, Launchpad & Experiment Log -->
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">🚀 Active AI Builds</div>
+                <div class="card-sub">Click a status pill to cycle Idea → Building → Shipped</div>
+              </div>
+            </div>
+            <div id="buildsList" style="display:flex; flex-direction:column; gap:9px;"></div>
+            <div class="add-build-row">
+              <input type="text" id="buildNameInput" placeholder="New build or experiment..." />
+              <input type="text" id="buildNextInput" placeholder="Next concrete step..." />
+              <button class="btn" id="addBuildBtn" style="padding:7px 14px; font-size:12px;">+ Add</button>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">💸 $0 Free-Tier AI Practice Stack</div>
+                <div class="card-sub">Real APIs &amp; local LLMs — zero credit card or subscriptions needed</div>
+              </div>
+            </div>
+            <div class="plat-grid">
+              <a class="plat-card" href="https://aistudio.google.com/" target="_blank" rel="noopener">
+                <span class="plat-name">✨ Google AI Studio ↗</span>
+                <span class="plat-desc">Free Gemini API key (no card required) for real apps</span>
+              </a>
+              <a class="plat-card" href="https://console.groq.com/" target="_blank" rel="noopener">
+                <span class="plat-name">⚡ Groq Free Tier ↗</span>
+                <span class="plat-desc">Free ultra-fast Llama &amp; Qwen API for agents/RAG</span>
+              </a>
+              <a class="plat-card" href="https://ollama.com/" target="_blank" rel="noopener">
+                <span class="plat-name">🦙 Ollama (Local Mac) ↗</span>
+                <span class="plat-desc">Run LLMs &amp; embeddings 100% offline for $0</span>
+              </a>
+              <a class="plat-card" href="https://openrouter.ai/models?max_price=0" target="_blank" rel="noopener">
+                <span class="plat-name">🔀 OpenRouter :free ↗</span>
+                <span class="plat-desc">Free open-weights models via 1 OpenAI-style API</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">🧪 100% Free Learning Platforms</div>
+                <div class="card-sub">Interactive labs (zero cost) + your Coursera access for certificates</div>
+              </div>
+            </div>
+            <div class="plat-grid">
+              <a class="plat-card" href="https://www.deeplearning.ai/short-courses/" target="_blank" rel="noopener">
+                <span class="plat-name">🔥 DeepLearning.AI Labs ↗</span>
+                <span class="plat-desc">Free Jupyter labs w/ built-in sandbox API keys</span>
+              </a>
+              <a class="plat-card" href="https://huggingface.co/learn" target="_blank" rel="noopener">
+                <span class="plat-name">🤗 Hugging Face Learn ↗</span>
+                <span class="plat-desc">100% free Agents, MCP &amp; LLM courses + free cert</span>
+              </a>
+              <a class="plat-card" href="https://academy.langchain.com/" target="_blank" rel="noopener">
+                <span class="plat-name">🦜 LangChain Academy ↗</span>
+                <span class="plat-desc">Free hands-on LangGraph stateful agent labs</span>
+              </a>
+              <a class="plat-card" href="https://www.kaggle.com/learn" target="_blank" rel="noopener">
+                <span class="plat-name">📊 Kaggle Learn ↗</span>
+                <span class="plat-desc">Free interactive Python/ML labs + free GPU notebooks</span>
+              </a>
+              <a class="plat-card" href="https://www.coursera.org/learn/generative-ai-with-llms" target="_blank" rel="noopener">
+                <span class="plat-name">🎓 Coursera: GenAI + LLMs ↗</span>
+                <span class="plat-desc">DeepLearning.AI &amp; AWS cert (via your Coursera)</span>
+              </a>
+              <a class="plat-card" href="https://www.coursera.org/professional-certificates/ibm-ai-engineering" target="_blank" rel="noopener">
+                <span class="plat-name">🎓 Coursera: IBM AI Eng ↗</span>
+                <span class="plat-desc">Full AI Engineering cert (via your Coursera)</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="glass-card sage">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">🧪 Prompt &amp; Experiment Log</div>
+                <div class="card-sub" id="aiNoteStatus">Saved to backend</div>
+              </div>
+              <button class="btn dark" id="saveAiNotesBtn" style="padding:6px 13px; font-size:11.5px;">Save</button>
+            </div>
+            <textarea class="ai-notes" id="aiNotesBox" placeholder="Log prompt templates, eval notes, architecture ideas, or BandPilot / Arabic AI specs..."></textarea>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./sync.js?v=1"></script>
+  <script src="./shell.js?v=15"></script>
+  <script>
+    const DEFAULT_BUILDS = [
+      { id: "b-bandpilot", name: "BandPilot IELTS", next: "Add AI Writing Task 2 band-score feedback helper & CDI polish", status: "building" },
+      { id: "b-arabic", name: "Arabic Learning Platform", next: "Ship interactive Harakat drill card & audio pronunciation quiz", status: "building" }
+    ];
+    const STATUS_ORDER = ["idea", "building", "shipped"];
+    const STATUS_LABEL = { idea: "💡 Idea", building: "🛠 Building", shipped: "✅ Shipped" };
+
+    let state = { completedTasks: [], aiBuilds: null, aiNotes: "" };
+    let activePhase = "all";
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function getBuilds() {
+      if (!Array.isArray(state.aiBuilds) || state.aiBuilds.length === 0) {
+        state.aiBuilds = DEFAULT_BUILDS.map(b => ({ ...b }));
+      }
+      return state.aiBuilds;
+    }
+
+    function toggleTask(id) {
+      const list = state.completedTasks || [];
+      state.completedTasks = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+      render();
+      window.saveAppState(state);
+    }
+
+    function setPhase(idx) {
+      activePhase = idx;
+      render();
+    }
+
+    function cycleBuildStatus(id) {
+      const b = getBuilds().find(x => x.id === id);
+      if (!b) return;
+      const i = STATUS_ORDER.indexOf(b.status || "idea");
+      b.status = STATUS_ORDER[(i + 1) % STATUS_ORDER.length];
+      render();
+      window.saveAppState(state);
+    }
+
+    function deleteBuild(id) {
+      state.aiBuilds = getBuilds().filter(x => x.id !== id);
+      render();
+      window.saveAppState(state);
+    }
+
+    function render() {
+      const phases = window.MCC_ROADMAP.ai || [];
+      const items = phases.flatMap(p => p.items);
+      const completed = state.completedTasks || [];
+      const done = items.filter(i => completed.includes(i.id)).length;
+      const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+
+      document.getElementById("trackPct").textContent = pct + "%";
+      document.getElementById("rmCount").textContent = `${done} / ${items.length}`;
+      document.getElementById("trackHeadline").textContent = `${done} of ${items.length} Milestones Completed`;
+      const ring = document.getElementById("trackRing");
+      if (ring) {
+        const c = 2 * Math.PI * 32;
+        ring.style.strokeDasharray = c.toFixed(2);
+        ring.style.strokeDashoffset = (c * (1 - pct / 100)).toFixed(2);
+      }
+
+      // Phase filter pills
+      document.getElementById("phaseFilters").innerHTML =
+        `<button class="pf-btn ${activePhase === 'all' ? 'active' : ''}" onclick="setPhase('all')">All (${items.length})</button>` +
+        phases.map((p, idx) => {
+          const shortLbl = p.phase.split("·")[1]?.trim() || p.phase;
+          const pDone = p.items.filter(i => completed.includes(i.id)).length;
+          return `<button class="pf-btn ${activePhase === String(idx) ? 'active' : ''}" onclick="setPhase('${idx}')">${shortLbl} (${pDone}/${p.items.length})</button>`;
+        }).join("");
+
+      const shownPhases = activePhase === "all" ? phases : [phases[Number(activePhase)]].filter(Boolean);
+      document.getElementById("aiRoadmap").innerHTML = shownPhases.map(p => `
+        <div class="phase-lbl">${p.phase}</div>
+        <div class="rm-list">
+          ${p.items.map(item => {
+            const isDone = completed.includes(item.id);
+            const ytUrl = item.yt || `https://www.youtube.com/results?search_query=${encodeURIComponent(item.title + " tutorial")}`;
+            return `<label class="rm-item ${isDone ? 'done' : ''}">
+              <input type="checkbox" class="rm-check" ${isDone ? 'checked' : ''} onchange="toggleTask('${item.id}')" />
+              <span class="rm-text">${item.title}</span>
+              <span class="rm-links">
+                <a class="rm-link yt" href="${ytUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">YT ↗</a>
+                ${item.coursera ? `<a class="rm-link cert" href="${item.coursera}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Coursera ↗</a>` : ''}
+                ${item.url ? `<a class="rm-link" href="${item.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Lab ↗</a>` : ''}
+              </span>
+            </label>`;
+          }).join("")}
+        </div>
+      `).join("");
+
+      // Active builds
+      const builds = getBuilds();
+      const shippedCount = builds.filter(b => b.status === "shipped").length;
+      document.getElementById("buildsSummary").textContent = `${builds.length} tracked builds · ${shippedCount} shipped · Synced with Progress`;
+      document.getElementById("buildsList").innerHTML = builds.map(b => `
+        <div class="build-card">
+          <div class="build-head">
+            <span class="build-name">${esc(b.name)}</span>
+            <button class="status-pill ${b.status || 'idea'}" onclick="cycleBuildStatus('${b.id}')" title="Click to change status">${STATUS_LABEL[b.status] || STATUS_LABEL.idea}</button>
+          </div>
+          ${b.next ? `<div class="build-next">Next: ${esc(b.next)}</div>` : ''}
+          <div class="build-foot">
+            <span style="font-size:10.5px; color:var(--muted); font-weight:700;">Click status to advance</span>
+            <button class="pf-btn" style="padding:3px 8px; font-size:10.5px;" onclick="deleteBuild('${b.id}')">Remove</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("aiNotesBox").value = state.aiNotes || "";
+    }
+
+    document.getElementById("addBuildBtn").onclick = () => {
+      const nameInp = document.getElementById("buildNameInput");
+      const nextInp = document.getElementById("buildNextInput");
+      const name = nameInp.value.trim();
+      if (!name) return;
+      getBuilds().unshift({ id: "b-" + Date.now(), name, next: nextInp.value.trim(), status: "idea" });
+      nameInp.value = "";
+      nextInp.value = "";
+      render();
+      window.saveAppState(state);
+    };
+    document.getElementById("buildNameInput").onkeydown = e => { if (e.key === "Enter") document.getElementById("addBuildBtn").click(); };
+
+    document.getElementById("saveAiNotesBtn").onclick = () => {
+      state.aiNotes = document.getElementById("aiNotesBox").value;
+      document.getElementById("aiNoteStatus").textContent = "Saved " + new Date().toLocaleTimeString();
+      window.saveAppState(state);
+    };
+
+    window.initDailySpaceShell("ai");
+    window.fetchAppState().then(s => { state = s; render(); });
+  </script>
+</body>
+</html>
