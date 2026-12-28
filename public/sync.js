@@ -113,4 +113,34 @@
       setSyncLabel("Saved Locally");
     }
   };
+
+  // Register Service Worker for standalone mobile & desktop app install
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || isLocalHost())) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  // Expose one-tap "Install App" button when browser supports native PWA install (Android / Chrome / Edge)
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const btnRow = document.querySelector(".topbar .btn-row");
+    if (btnRow && !document.getElementById("pwaInstallBtn")) {
+      const b = document.createElement("button");
+      b.id = "pwaInstallBtn";
+      b.className = "btn";
+      b.textContent = "Install App";
+      b.title = "Install Timberline Workspace as a standalone app";
+      b.onclick = async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        b.remove();
+      };
+      btnRow.insertBefore(b, btnRow.firstChild);
+    }
+  });
 })();
