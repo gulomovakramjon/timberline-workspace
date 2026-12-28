@@ -4,7 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Timberline Workspace</title>
-  <link rel="icon" type="image/jpeg" href="./logo-icon.jpg?v=1" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2d3424" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Timberline" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
   <style>
     :root {
       --wp-url: url('./wallpaper.jpg?v=3');
@@ -1204,7 +1210,7 @@
     <a href="./progress.html"><svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg><span>Stats</span></a>
   </nav>
 
-  <script src="./sync.js?v=1"></script>
+  <script src="./sync.js?v=2"></script>
   <script>
     const DEFAULT_HABITS = [
       { id: "h1", label: "💧 Hydrate" },
