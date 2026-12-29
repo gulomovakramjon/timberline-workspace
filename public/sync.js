@@ -115,9 +115,12 @@
   };
 
   // Register Service Worker for standalone mobile & desktop app install
+  const swUrl = document.currentScript && document.currentScript.src
+    ? new URL("./sw.js", document.currentScript.src).href
+    : "./sw.js";
   if ("serviceWorker" in navigator && (location.protocol === "https:" || isLocalHost())) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register(swUrl).catch(() => {});
     });
   }
 
