@@ -3,6 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>
+    (function(){
+      var p = new URLSearchParams(location.search);
+      if (p.get("view") === "desktop") { sessionStorage.setItem("tb_force_desktop", "1"); return; }
+      if (sessionStorage.getItem("tb_force_desktop") === "1") return;
+      if (window.innerWidth <= 780 || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)) {
+        location.replace("./mobile/index.html" + location.hash);
+      }
+    })();
+  </script>
   <title>Timberline Workspace</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2d3424" />
