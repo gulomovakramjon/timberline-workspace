@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Timberline Workspace</title>
+  <link rel="manifest" href="../manifest.json" />
+  <meta name="theme-color" content="#2d3424" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Timberline" />
+  <link rel="apple-touch-icon" href="../icon-192.png" />
+  <link rel="icon" type="image/png" href="../icon-192.png" />
+  <link rel="stylesheet" href="./mobile.css?v=1" />
+</head>
+<body>
+  <!-- Sticky Native-Style Mobile Header -->
+  <header class="m-header">
+    <div class="m-brand">
+      <div class="m-logo">
+        <img src="../logo-icon.jpg?v=1" alt="Timberline" />
+      </div>
+      <div class="m-title-wrap">
+        <div class="m-title" id="headerTitle">Timberline</div>
+        <div class="m-sync">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncStatus">Connecting...</span>
+        </div>
+      </div>
+    </div>
+    <div class="m-header-actions">
+      <button class="prayer-chip" id="headerPrayerChip" onclick="jumpToPrayers()" aria-label="Prayer countdown">
+        <svg class="ico sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span id="headerPrayerText">Salah</span>
+      </button>
+      <button class="icon-btn" onclick="openTimerSheet()" aria-label="Focus Timer">
+        <svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </button>
+      <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle dark theme">
+        <svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-14.93 7.07 1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="m-main">
+    <!-- TAB 1: HOME -->
+    <section class="tab-view active" id="view-home">
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div class="hero-date" id="heroDate">Today</div>
+            <div class="hero-greet" id="heroGreet">Welcome back</div>
+          </div>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <circle class="ring-bg" cx="30" cy="30" r="25"></circle>
+              <circle class="ring-fg" id="heroRing" cx="30" cy="30" r="25"></circle>
+            </svg>
+            <div class="ring-val" id="heroPct">0%</div>
+          </div>
+        </div>
+
+        <div class="hero-stats">
+          <div class="hero-stat" onclick="switchTab('tasks')">
+            <div class="hero-stat-num" id="statActiveTasks">0</div>
+            <div class="hero-stat-lbl">Active Tasks</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-num" id="statWins">0</div>
+            <div class="hero-stat-lbl">Little Wins</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-num" id="statStreak">2d</div>
+            <div class="hero-stat-lbl">Streak</div>
+          </div>
+        </div>
+
+        <button class="checkin-btn" id="checkinBtn" onclick="doCheckIn()">🔥 Daily Check-In (+1 Streak)</button>
+      </div>
+
+      <!-- Daily Prayers (Salah) -->
+      <div class="card" id="prayerCard">
+        <div class="card-head">
+          <div>
+            <div class="card-title">🕌 Daily Prayers</div>
+            <div class="card-sub">Tashkent · Hanafi · Resets daily</div>
+          </div>
+          <span class="pill sage" id="prayerCountBadge">0 / 5</span>
+        </div>
+        <div class="prayer-banner" id="prayerBanner">
+          <div>
+            <div class="prayer-next-lbl" id="prayerNextLbl">Next Prayer</div>
+            <div class="prayer-next-name" id="prayerNextName">Loading...</div>
+          </div>
+          <div class="prayer-cd" id="prayerCd">--:--</div>
+        </div>
+        <div class="prayer-list" id="prayerGrid"></div>
+      </div>
+
+      <!-- Daily Habits -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🌿 Daily Habits</div>
+          <span class="pill" id="habitCountBadge">0 / 5</span>
+        </div>
+        <div class="habit-grid" id="habitGrid"></div>
+      </div>
+
+      <!-- Little Wins -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">✨ Little Wins</div>
+        </div>
+        <div class="win-list" id="winList"></div>
+        <div class="inline-add">
+          <input type="text" class="m-input" id="winInput" placeholder="Log a quick win..." />
+          <button class="btn terra" onclick="addWin()">Add</button>
+        </div>
+      </div>
+
+      <!-- Notes Scratchpad -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">📝 Quick Notes</div>
+            <div class="card-sub">Auto-saves straight to Supabase</div>
+          </div>
+        </div>
+        <textarea class="m-textarea" id="homeNotes" placeholder="Jot down ideas, daily reminders, or study notes..."></textarea>
+      </div>
+
+      <div class="footer-link">
+        <a href="../index.html?view=desktop">Switch to Desktop View ↗</a>
+      </div>
+    </section>
+
+    <!-- TAB 2: TASKS -->
+    <section class="tab-view" id="view-tasks">
+      <div class="seg-bar" id="taskFilterBar"></div>
+      <div class="task-list" id="mobileTaskList"></div>
+    </section>
+
+    <!-- TAB 3: STUDY HUB -->
+    <section class="tab-view" id="view-study">
+      <div class="seg-bar" id="studySegBar"></div>
+      <div id="studyContent" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </section>
+
+    <!-- TAB 4: PROGRESS -->
+    <section class="tab-view" id="view-progress">
+      <div class="card" id="progressOverall"></div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">⚠️ Pending &amp; Review</div>
+            <div class="card-sub">TUIT LMS grades &amp; follow-ups</div>
+          </div>
+        </div>
+        <div id="progressAlerts"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: TUIT LMS -->
+    <section class="tab-view" id="view-lms">
+      <div class="track-banner lms">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:17px;font-weight:800;">TUIT LMS · Term 3</div>
+            <div style="font-size:12px;opacity:0.85;">6 Subjects · 37 Tasks · GPA 3.90</div>
+          </div>
+          <a class="btn sm" style="background:var(--lms);color:#fff;" href="https://lms.tuit.uz/student/my-courses" target="_blank" rel="noopener">Portal ↗</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">📌 Pinned Announcements</div>
+        </div>
+        <div id="lmsPinnedList"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <input type="text" class="m-input" id="lmsPinTitle" placeholder="New LMS task or teacher announcement..." />
+          <div class="inline-add">
+            <input type="text" class="m-input" id="lmsPinUrl" placeholder="LMS link (optional)" />
+            <button class="btn terra" onclick="addLmsPin()">Pin</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="lmsCourseList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+  </main>
+
+  <!-- Floating Action Button (Tasks Tab) -->
+  <button class="fab" id="addTaskFab" onclick="openTaskSheet()">+ New Task</button>
+
+  <!-- Native-Style Bottom Navigation -->
+  <nav class="m-nav" aria-label="Primary navigation">
+    <button class="m-nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="m-nav-btn" data-tab="tasks" onclick="switchTab('tasks')">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Tasks</span>
+    </button>
+    <button class="m-nav-btn" data-tab="study" onclick="switchTab('study')">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Study</span>
+    </button>
+    <button class="m-nav-btn" data-tab="progress" onclick="switchTab('progress')">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>
+      <span>Stats</span>
+    </button>
+    <button class="m-nav-btn" data-tab="lms" onclick="switchTab('lms')">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+      <span>LMS</span>
+    </button>
+  </nav>
+
+  <!-- Bottom Sheet: New Task -->
+  <div class="sheet-backdrop" id="taskSheet" onclick="if(event.target===this)closeSheets()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-title">New Reminder</div>
+      <input type="text" class="m-input" id="newTaskText" placeholder="What needs to get done?" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input type="date" class="m-input" id="newTaskDue" />
+        <select class="m-select" id="newTaskPrio">
+          <option value="0">Priority: None</option>
+          <option value="1">Low (!)</option>
+          <option value="2">Medium (!!)</option>
+          <option value="3">High (!!!)</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:4px 2px;">
+        <input type="checkbox" id="newTaskFlag" style="width:18px;height:18px;accent-color:var(--terra);" />
+        Flag as important
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-top:4px;">
+        <button class="btn ghost" onclick="closeSheets()">Cancel</button>
+        <button class="btn terra" onclick="submitNewTask()">Add Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Focus Timer -->
+  <div class="sheet-backdrop" id="timerSheet" onclick="if(event.target===this)closeSheets()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-title">⏱️ Focus Timer</div>
+      <div class="timer-display" id="timerDisplay">25:00</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <button class="btn sm ghost" onclick="setTimerPreset(25)">25m Focus</button>
+        <button class="btn sm ghost" onclick="setTimerPreset(50)">50m Deep</button>
+        <button class="btn sm ghost" onclick="setTimerPreset(5)">5m Break</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-top:4px;">
+        <button class="btn ghost" onclick="closeSheets()">Close</button>
+        <button class="btn terra" id="timerStartBtn" onclick="toggleTimer()">Start Focus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load shared Supabase sync + roadmap data -->
+  <script src="../sync.js?v=3"></script>
+  <script src="../shell.js?v=15"></script>
+  <script src="./mobile.js?v=1"></script>
+</body>
+</html>
