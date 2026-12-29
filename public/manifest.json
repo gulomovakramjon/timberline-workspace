@@ -2,7 +2,7 @@
   "name": "Timberline Workspace",
   "short_name": "Timberline",
   "description": "Cozy personal productivity, study & daily prayer sanctuary — synced across phone and desktop.",
-  "start_url": "./index.html",
+  "start_url": "./mobile/index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
