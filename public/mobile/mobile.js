@@ -1,4 +1,4 @@
-// Dedicated Mobile App Logic — 100% synced with Supabase via ../sync.js
+// Timberline Mobile v2 — Redesigned editorial mobile frontend synced with Supabase
 (function () {
   const DEFAULT_HABITS = [
     { id: "h1", label: "💧 Hydrate" },
@@ -85,7 +85,7 @@
   ];
 
   const AI_STACK = [
-    { name: "Google AI Studio (Gemini)", tag: "$0 Free API", url: "https://aistudio.google.com/" },
+    { name: "Google AI Studio", tag: "$0 Free API", url: "https://aistudio.google.com/" },
     { name: "Groq Cloud", tag: "Fast Free Tier", url: "https://console.groq.com/" },
     { name: "Ollama Local", tag: "100% Offline", url: "https://ollama.com/" },
     { name: "Supabase pgvector", tag: "Free Cloud DB", url: "https://supabase.com/" }
@@ -116,7 +116,11 @@
   let cardFlipped = false;
   let openCourses = new Set();
 
-  // Focus timer state
+  // Backdrop modes: sanctuary (9:16 portrait photo) -> paper -> dark
+  const MODES = ["sanctuary", "paper", "dark"];
+  let modeIdx = Number(localStorage.getItem("tb_mobile_mode") || 0) % MODES.length;
+
+  // Focus timer
   let timerSec = 25 * 60;
   let timerRunning = false;
   let timerHandle = null;
@@ -131,28 +135,26 @@
   }
 
   function saveState() {
-    if (window.timberlineSaveState) {
-      window.timberlineSaveState(state);
-    }
+    if (window.timberlineSaveState) window.timberlineSaveState(state);
   }
 
-  // Theme toggle
-  function initTheme() {
-    if (localStorage.getItem("timberline_mobile_dark") === "1") {
-      document.body.classList.add("dark");
-    }
-    const btn = document.getElementById("themeToggleBtn");
-    if (btn) {
-      btn.onclick = () => {
-        document.body.classList.toggle("dark");
-        localStorage.setItem("timberline_mobile_dark", document.body.classList.contains("dark") ? "1" : "0");
-      };
-    }
+  function applyMode() {
+    document.body.classList.remove("mode-paper", "mode-dark");
+    const m = MODES[modeIdx];
+    if (m === "paper") document.body.classList.add("mode-paper");
+    if (m === "dark") document.body.classList.add("mode-dark");
+    const lbl = document.getElementById("modeLabel");
+    if (lbl) lbl.textContent = m === "sanctuary" ? "Scene" : m === "paper" ? "Paper" : "Dark";
+    localStorage.setItem("tb_mobile_mode", String(modeIdx));
   }
 
-  // Tab switching
+  window.cycleMode = function () {
+    modeIdx = (modeIdx + 1) % MODES.length;
+    applyMode();
+  };
+
   const TAB_TITLES = {
-    home: "Timberline",
+    home: "Today",
     tasks: "My Tasks",
     study: "Study Hub",
     progress: "Progress",
@@ -163,9 +165,7 @@
     activeTab = tab;
     document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
     document.querySelectorAll(".m-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    document.getElementById("headerTitle").textContent = TAB_TITLES[tab] || "Timberline";
-    const fab = document.getElementById("addTaskFab");
-    if (fab) fab.classList.toggle("show", tab === "tasks");
+    document.getElementById("headerTitle").textContent = TAB_TITLES[tab] || "Today";
     window.scrollTo({ top: 0, behavior: "instant" });
     renderAll();
   };
@@ -218,50 +218,37 @@
   function getPrayerStatus() {
     const now = new Date();
     let currentIdx = -1;
-    let nextIdx = 0;
     for (let i = 0; i < PRAYER_KEYS.length; i++) {
-      const t = parseHM(prayerTimings[PRAYER_KEYS[i]]);
-      if (now >= t) currentIdx = i;
+      if (now >= parseHM(prayerTimings[PRAYER_KEYS[i]])) currentIdx = i;
     }
-    nextIdx = (currentIdx + 1) % PRAYER_KEYS.length;
+    const nextIdx = (currentIdx + 1) % PRAYER_KEYS.length;
     let nextDate = parseHM(prayerTimings[PRAYER_KEYS[nextIdx]]);
     if (nextIdx === 0 && currentIdx === PRAYER_KEYS.length - 1) {
       nextDate = new Date(nextDate.getTime() + 86400000);
     }
-    const diff = nextDate - now;
     const prayed = (state.prayersByDate && state.prayersByDate[todayKey()]) || [];
     const currentKey = currentIdx >= 0 ? PRAYER_KEYS[currentIdx] : null;
-    const needsCurrent = currentKey && !prayed.includes(currentKey);
     return {
       currentKey,
       nextKey: PRAYER_KEYS[nextIdx],
-      diff,
+      diff: nextDate - now,
       prayed,
-      needsCurrent
+      needsCurrent: !!(currentKey && !prayed.includes(currentKey))
     };
   }
 
   function updatePrayerUI() {
     const st = getPrayerStatus();
-    const chip = document.getElementById("headerPrayerChip");
-    const chipText = document.getElementById("headerPrayerText");
-    if (chip && chipText) {
-      chip.classList.toggle("urgent", !!st.needsCurrent);
-      chipText.textContent = st.needsCurrent
-        ? `Pray ${st.currentKey}`
-        : `${st.nextKey} · ${formatCountdown(st.diff)}`;
-    }
-
-    const banner = document.getElementById("prayerBanner");
-    if (banner) {
-      banner.classList.toggle("due", !!st.needsCurrent);
-      document.getElementById("prayerNextLbl").textContent = st.needsCurrent
-        ? "Time to pray now"
-        : `Next · Tashkent Hanafi`;
-      document.getElementById("prayerNextName").textContent = st.needsCurrent
+    const heroSalah = document.getElementById("heroSalah");
+    if (heroSalah) {
+      heroSalah.classList.toggle("due", st.needsCurrent);
+      document.getElementById("heroSalahLbl").textContent = st.needsCurrent
+        ? "Time to pray · Tashkent"
+        : "Next Salah · Tashkent Hanafi";
+      document.getElementById("heroSalahName").textContent = st.needsCurrent
         ? `${st.currentKey} (${prayerTimings[st.currentKey]})`
         : `${st.nextKey} at ${prayerTimings[st.nextKey]}`;
-      document.getElementById("prayerCd").textContent = formatCountdown(st.diff);
+      document.getElementById("heroSalahCd").textContent = formatCountdown(st.diff);
     }
 
     const grid = document.getElementById("prayerGrid");
@@ -289,25 +276,19 @@
     saveState();
   };
 
-  window.jumpToPrayers = function () {
-    if (activeTab !== "home") window.switchTab("home");
-    const el = document.getElementById("prayerCard");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
-
   // Home rendering
   function renderHome() {
     const now = new Date();
     const h = now.getHours();
-    const greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    document.getElementById("heroGreet").textContent = greet;
+    document.getElementById("heroGreet").textContent =
+      h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
     document.getElementById("heroDate").textContent = now.toLocaleDateString("en-US", {
-      weekday: "short", month: "short", day: "numeric"
+      weekday: "long", month: "short", day: "numeric"
     });
 
     const tasks = state.customTasks || [];
+    const activeTasks = tasks.filter(t => !t.done);
     const doneTasks = tasks.filter(t => t.done).length;
-    const activeTasks = tasks.filter(t => !t.done).length;
     const habitsDone = (state.habits || []).length;
     const totalDaily = tasks.length + DEFAULT_HABITS.length;
     const pct = totalDaily ? Math.min(100, Math.round(((doneTasks + habitsDone) / totalDaily) * 100)) : 0;
@@ -315,42 +296,57 @@
     document.getElementById("heroPct").textContent = pct + "%";
     const ring = document.getElementById("heroRing");
     if (ring) {
-      const c = 2 * Math.PI * 25;
+      const c = 2 * Math.PI * 24;
       ring.style.strokeDasharray = c.toFixed(2);
       ring.style.strokeDashoffset = (c * (1 - pct / 100)).toFixed(2);
     }
 
-    document.getElementById("statActiveTasks").textContent = activeTasks;
-    document.getElementById("statWins").textContent = (state.achievements || []).length;
+    document.getElementById("statActiveTasks").textContent = activeTasks.length;
     document.getElementById("statStreak").textContent = `${state.streak || 1}d`;
 
     const checkedToday = state.lastCheckIn === todayKey();
     const ciBtn = document.getElementById("checkinBtn");
     ciBtn.classList.toggle("done", checkedToday);
-    ciBtn.textContent = checkedToday ? "✓ Checked in for today" : "🔥 Daily Check-In (+1 Streak)";
+    ciBtn.textContent = checkedToday ? "✓ Checked In" : "🔥 Check In";
 
-    // Habits
-    document.getElementById("habitCountBadge").textContent = `${habitsDone} / ${DEFAULT_HABITS.length}`;
-    document.getElementById("habitGrid").innerHTML = DEFAULT_HABITS.map(hb => {
+    // Up Next preview on Home (top 3 active tasks)
+    const upNext = document.getElementById("homeTaskPreview");
+    if (upNext) {
+      upNext.innerHTML = activeTasks.length
+        ? activeTasks.slice(0, 3).map(t => `
+            <div class="task-row" style="padding:10px 12px;">
+              <button class="task-check" onclick="toggleTaskDone('${t.id}')" aria-label="Complete"></button>
+              <div class="task-body">
+                <div class="task-title" style="font-size:14px;">${esc(t.text)}</div>
+                ${t.due ? `<div class="task-meta"><span class="pill">📅 ${esc(t.due)}</span></div>` : ''}
+              </div>
+            </div>
+          `).join("")
+        : `<div style="font-size:13px;color:var(--muted);padding:4px 2px;">All clear for today. Add a quick task above anytime.</div>`;
+    }
+
+    // Habits horizontal rail
+    document.getElementById("habitCountBadge").textContent = `${habitsDone}/${DEFAULT_HABITS.length}`;
+    document.getElementById("habitRail").innerHTML = DEFAULT_HABITS.map(hb => {
       const isDone = (state.habits || []).includes(hb.id);
-      return `<button class="habit-pill ${isDone ? 'done' : ''}" onclick="toggleHabit('${hb.id}')">
+      return `<button class="habit-chip ${isDone ? 'done' : ''}" onclick="toggleHabit('${hb.id}')">
         <span>${hb.label}</span>
-        <span>${isDone ? '✓' : '○'}</span>
+        <span>${isDone ? '✓' : ''}</span>
       </button>`;
     }).join("");
 
     // Wins
     const wins = state.achievements || [];
+    document.getElementById("winsBadge").textContent = `${wins.length}`;
     document.getElementById("winList").innerHTML = wins.length
       ? wins.slice(0, 6).map((w, idx) => `
           <div class="win-item">
             <span>✨ ${esc(typeof w === "string" ? w : w.text)}</span>
-            <button class="mini-ico-btn" onclick="deleteWin(${idx})" aria-label="Remove win">×</button>
+            <button class="mini-ico-btn" onclick="deleteWin(${idx})">×</button>
           </div>
         `).join("")
-      : `<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Log a small win today to build momentum.</div>`;
+      : `<div style="font-size:12.5px;color:var(--muted);">No wins logged yet today.</div>`;
 
-    // Notes
     const notesEl = document.getElementById("homeNotes");
     if (notesEl && document.activeElement !== notesEl) {
       notesEl.value = state.notes || "";
@@ -358,6 +354,17 @@
 
     updatePrayerUI();
   }
+
+  window.quickAddHomeTask = function () {
+    const inp = document.getElementById("homeQuickTask");
+    const txt = inp.value.trim();
+    if (!txt) return;
+    if (!Array.isArray(state.customTasks)) state.customTasks = [];
+    state.customTasks.unshift({ id: "t-" + Date.now(), text: txt, done: false, due: "", priority: 0, flagged: false });
+    inp.value = "";
+    renderAll();
+    saveState();
+  };
 
   window.doCheckIn = function () {
     const tk = todayKey();
@@ -398,6 +405,17 @@
     renderTasks();
   };
 
+  window.quickAddTabTask = function () {
+    const inp = document.getElementById("tabQuickTask");
+    const txt = inp.value.trim();
+    if (!txt) return;
+    if (!Array.isArray(state.customTasks)) state.customTasks = [];
+    state.customTasks.unshift({ id: "t-" + Date.now(), text: txt, done: false, due: "", priority: 0, flagged: false });
+    inp.value = "";
+    renderAll();
+    saveState();
+  };
+
   function renderTasks() {
     const tasks = state.customTasks || [];
     const active = tasks.filter(t => !t.done);
@@ -413,7 +431,7 @@
     const shown = taskFilter === "active" ? active : taskFilter === "flagged" ? flagged : done;
     const listEl = document.getElementById("mobileTaskList");
     if (!shown.length) {
-      listEl.innerHTML = `<div class="card empty-state">No ${taskFilter} tasks right now.<br/>Tap <strong>+ New Task</strong> below to add one.</div>`;
+      listEl.innerHTML = `<div class="card empty-state">No ${taskFilter} tasks right now.</div>`;
       return;
     }
 
@@ -472,12 +490,7 @@
     const flagged = document.getElementById("newTaskFlag").checked;
     if (!Array.isArray(state.customTasks)) state.customTasks = [];
     state.customTasks.unshift({
-      id: "t-" + Date.now(),
-      text: txt,
-      done: false,
-      due: due || "",
-      priority: prio,
-      flagged
+      id: "t-" + Date.now(), text: txt, done: false, due: due || "", priority: prio, flagged
     });
     document.getElementById("newTaskText").value = "";
     document.getElementById("newTaskDue").value = "";
@@ -488,12 +501,8 @@
     saveState();
   };
 
-  // Study Tab (Cyber, AI, Arabic)
-  window.setStudyTrack = function (tr) {
-    studyTrack = tr;
-    renderStudy();
-  };
-
+  // Study Tab
+  window.setStudyTrack = function (tr) { studyTrack = tr; renderStudy(); };
   window.toggleRoadmap = function (id) {
     const list = state.completedTasks || [];
     state.completedTasks = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
@@ -502,10 +511,7 @@
     saveState();
   };
 
-  function allArabicCards() {
-    return [...(state.arabicCards || []), ...STARTER_CARDS];
-  }
-
+  function allArabicCards() { return [...(state.arabicCards || []), ...STARTER_CARDS]; }
   window.flipCard = function () { cardFlipped = !cardFlipped; renderStudy(); };
   window.stepCard = function (delta) {
     const cards = allArabicCards();
@@ -546,9 +552,9 @@
     const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
 
     const titles = {
-      cyber: { t: "Cybersecurity · 12-Week Path", sub: "Bandit, TryHackMe, OWASP & Burp Suite" },
-      ai: { t: "AI Engineering · $0 Enterprise Path", sub: "15 milestones · Free APIs, RAG, Agents & Evals" },
-      arabic: { t: "Arabic Study · Zero-Vocab Path", sub: "Exact Lesson 1 videos, Harakat cards & daily drills" }
+      cyber: { t: "Cybersecurity · 12 Weeks", sub: "Bandit, TryHackMe, OWASP & Burp Suite" },
+      ai: { t: "AI Engineering · $0 Stack", sub: "15 enterprise milestones · Free APIs, RAG & Agents" },
+      arabic: { t: "Arabic Study · Zero-Vocab", sub: "Exact Lesson 1 videos & Harakat flashcards" }
     };
 
     let html = `
@@ -556,9 +562,9 @@
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="font-size:15.5px;font-weight:800;">${titles[studyTrack].t}</div>
-            <div style="font-size:12px;opacity:0.82;margin-top:2px;">${titles[studyTrack].sub}</div>
+            <div style="font-size:11.5px;opacity:0.84;margin-top:2px;">${titles[studyTrack].sub}</div>
           </div>
-          <div style="font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;">${pct}%</div>
+          <div style="font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;">${pct}%</div>
         </div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
         <div style="font-size:11.5px;font-weight:700;opacity:0.85;">${doneCount} of ${items.length} milestones completed</div>
@@ -568,12 +574,12 @@
     if (studyTrack === "ai") {
       html += `
         <div class="card">
-          <div class="card-head">
-            <div class="card-title">⚡ $0 Free-Tier AI Practice Stack</div>
+          <div class="card-head" style="margin-bottom:8px;">
+            <div class="card-title">⚡ $0 Free-Tier AI Stack</div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             ${AI_STACK.map(s => `
-              <a href="${s.url}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--ink);background:var(--surface-2);padding:10px 12px;border-radius:12px;display:block;">
+              <a href="${s.url}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--ink);background:rgba(30,26,20,0.06);padding:10px 11px;border-radius:13px;display:block;">
                 <div style="font-size:12.5px;font-weight:800;">${s.name}</div>
                 <div style="font-size:11px;color:var(--muted);margin-top:2px;">${s.tag} ↗</div>
               </a>
@@ -592,7 +598,7 @@
           <div class="card-head">
             <div>
               <div class="card-title">🃏 Harakat Flashcards</div>
-              <div class="card-sub">Card ${cardIdx + 1} of ${cards.length} · ${(state.masteredCards || []).length} mastered · Tap to flip</div>
+              <div class="card-sub">${cardIdx + 1}/${cards.length} · ${(state.masteredCards || []).length} mastered</div>
             </div>
             <button class="btn sm ghost" onclick="speakCard(event)">🔊 Listen</button>
           </div>
@@ -600,7 +606,7 @@
             ${!cardFlipped ? `
               <div class="fc-ar">${esc(c.ar)}</div>
               <div class="fc-trans">${esc(c.trans)}</div>
-              <div style="font-size:11px;opacity:0.65;margin-top:6px;">Tap card to reveal meaning</div>
+              <div style="font-size:11px;opacity:0.65;margin-top:5px;">Tap to reveal meaning</div>
             ` : `
               <div class="fc-en">${esc(c.en)}</div>
               <div class="fc-trans">${esc(c.ar)} · ${esc(c.trans)}</div>
@@ -610,7 +616,7 @@
           </div>
           <div class="fc-controls">
             <button class="btn sm ghost" onclick="stepCard(-1)">← Prev</button>
-            <button class="btn sm ${isMastered ? 'terra' : 'ghost'}" onclick="toggleCardMastered()">${isMastered ? '✓ Known' : 'Mark Known'}</button>
+            <button class="btn sm ${isMastered ? 'terra' : 'ghost'}" onclick="toggleCardMastered()">${isMastered ? '✓ Known' : 'Known'}</button>
             <button class="btn sm ghost" onclick="flipCard()">Flip</button>
             <button class="btn sm ghost" onclick="stepCard(1)">Next →</button>
           </div>
@@ -618,24 +624,35 @@
       `;
     }
 
-    phases.forEach(p => {
-      html += `<div class="phase-hdr">${esc(p.phase)}</div>`;
-      p.items.forEach(item => {
-        const isDone = (state.completedTasks || []).includes(item.id);
-        html += `
-          <div class="rm-card ${isDone ? 'done' : ''}">
-            <label class="rm-top">
-              <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleRoadmap('${item.id}')" />
-              <span class="rm-txt">${esc(item.title)}</span>
-            </label>
-            <div class="rm-links">
-              ${item.yt ? `<a class="link-chip yt" href="${item.yt}" target="_blank" rel="noopener">▶ Video</a>` : ''}
-              ${item.coursera ? `<a class="link-chip coursera" href="${item.coursera}" target="_blank" rel="noopener">🎓 Coursera</a>` : ''}
-              ${item.url ? `<a class="link-chip" href="${item.url}" target="_blank" rel="noopener">Open ↗</a>` : ''}
-            </div>
+    // Collapsible phases (first phase open by default for clean mobile scanning)
+    phases.forEach((p, idx) => {
+      const pDone = p.items.filter(i => (state.completedTasks || []).includes(i.id)).length;
+      html += `
+        <details class="fold-card" ${idx === 0 ? 'open' : ''}>
+          <summary>
+            <span style="padding-right:8px;">${esc(p.phase)}</span>
+            <span class="pill sage">${pDone}/${p.items.length}</span>
+          </summary>
+          <div class="fold-body">
+            ${p.items.map(item => {
+              const isDone = (state.completedTasks || []).includes(item.id);
+              return `
+                <div class="rm-card ${isDone ? 'done' : ''}">
+                  <label class="rm-top">
+                    <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleRoadmap('${item.id}')" />
+                    <span class="rm-txt">${esc(item.title)}</span>
+                  </label>
+                  <div class="rm-links">
+                    ${item.yt ? `<a class="link-chip yt" href="${item.yt}" target="_blank" rel="noopener">▶ Video</a>` : ''}
+                    ${item.coursera ? `<a class="link-chip coursera" href="${item.coursera}" target="_blank" rel="noopener">🎓 Coursera</a>` : ''}
+                    ${item.url ? `<a class="link-chip" href="${item.url}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join("")}
           </div>
-        `;
-      });
+        </details>
+      `;
     });
 
     document.getElementById("studyContent").innerHTML = html;
@@ -649,7 +666,6 @@
       { key: "ai", name: "AI Engineering", cls: "ai", items: rm.ai.flatMap(p => p.items) },
       { key: "arabic", name: "Arabic Study", cls: "arabic", items: rm.arabic.flatMap(p => p.items) }
     ];
-
     const completed = state.completedTasks || [];
     const totalCourse = tracks.reduce((a, t) => a + t.items.length, 0);
     const doneCourse = tracks.reduce((a, t) => a + t.items.filter(i => completed.includes(i.id)).length, 0);
@@ -658,12 +674,12 @@
     document.getElementById("progressOverall").innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
         <div>
-          <div class="card-title">📊 Course Mastery</div>
-          <div class="card-sub">${doneCourse} of ${totalCourse} milestones across 3 tracks</div>
+          <div class="card-title">📊 Academic Mastery</div>
+          <div class="card-sub">${doneCourse} of ${totalCourse} course milestones</div>
         </div>
         <div style="font-size:24px;font-weight:800;color:var(--terra);">${overallPct}%</div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;flex-direction:column;gap:9px;">
         ${tracks.map(t => {
           const d = t.items.filter(i => completed.includes(i.id)).length;
           const p = t.items.length ? Math.round((d / t.items.length) * 100) : 0;
@@ -708,7 +724,6 @@
     else openCourses.add(id);
     renderLMS();
   };
-
   window.addLmsPin = function () {
     const tEl = document.getElementById("lmsPinTitle");
     const uEl = document.getElementById("lmsPinUrl");
@@ -721,7 +736,6 @@
     renderLMS();
     saveState();
   };
-
   window.deleteLmsPin = function (idx) {
     state.lmsCustom.splice(idx, 1);
     renderLMS();
@@ -740,7 +754,7 @@
             <button class="mini-ico-btn" onclick="deleteLmsPin(${idx})">×</button>
           </div>
         `).join("")
-      : `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">No pinned announcements yet.</div>`;
+      : `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">No pinned announcements yet.</div>`;
 
     document.getElementById("lmsCourseList").innerHTML = COURSES.map(c => {
       const isOpen = openCourses.has(c.id);
@@ -770,17 +784,15 @@
     }).join("");
   }
 
-  // Focus Timer Sheet
+  // Focus Timer
   function updateTimerDisplay() {
     const m = Math.floor(timerSec / 60);
     const s = timerSec % 60;
-    const str = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     const el = document.getElementById("timerDisplay");
-    if (el) el.textContent = str;
+    if (el) el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     const btn = document.getElementById("timerStartBtn");
     if (btn) btn.textContent = timerRunning ? "Pause" : "Start Focus";
   }
-
   window.openTimerSheet = function () {
     updateTimerDisplay();
     document.getElementById("timerSheet").classList.add("open");
@@ -798,14 +810,8 @@
     } else {
       timerRunning = true;
       timerHandle = setInterval(() => {
-        if (timerSec > 0) {
-          timerSec--;
-          updateTimerDisplay();
-        } else {
-          timerRunning = false;
-          clearInterval(timerHandle);
-          updateTimerDisplay();
-        }
+        if (timerSec > 0) { timerSec--; updateTimerDisplay(); }
+        else { timerRunning = false; clearInterval(timerHandle); updateTimerDisplay(); }
       }, 1000);
     }
     updateTimerDisplay();
@@ -819,16 +825,22 @@
     renderLMS();
   }
 
-  // Auto-save notes with debounce
+  // Enter-key quick capture
+  document.getElementById("homeQuickTask").addEventListener("keydown", e => {
+    if (e.key === "Enter") window.quickAddHomeTask();
+  });
+  document.getElementById("tabQuickTask").addEventListener("keydown", e => {
+    if (e.key === "Enter") window.quickAddTabTask();
+  });
   let noteTimeout = null;
-  document.getElementById("homeNotes").addEventListener("input", (e) => {
+  document.getElementById("homeNotes").addEventListener("input", e => {
     state.notes = e.target.value;
     clearTimeout(noteTimeout);
     noteTimeout = setTimeout(() => saveState(), 600);
   });
 
-  // Init
-  initTheme();
+  // Boot
+  applyMode();
   loadPrayerTimes();
   setInterval(updatePrayerUI, 1000);
 
@@ -837,9 +849,7 @@
       state = { ...state, ...s };
       const dot = document.getElementById("syncDot");
       const lbl = document.getElementById("syncStatus");
-      if (dot && lbl && lbl.textContent.includes("Offline")) {
-        dot.classList.add("offline");
-      }
+      if (dot && lbl && lbl.textContent.includes("Offline")) dot.classList.add("offline");
       renderAll();
     });
   } else {
