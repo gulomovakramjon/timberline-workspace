@@ -1,10 +1,11 @@
-const CACHE_NAME = "timberline-app-v3";
+const CACHE_NAME = "timberline-app-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./mobile/index.html",
-  "./mobile/mobile.css?v=1",
-  "./mobile/mobile.js?v=1",
+  "./mobile/mobile.css?v=2",
+  "./mobile/mobile.js?v=2",
+  "./mobile/mobile-bg.jpg?v=1",
   "./cybersecurity.html",
   "./ai-engineering.html",
   "./arabic-study.html",
