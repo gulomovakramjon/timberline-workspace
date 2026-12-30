@@ -24,6 +24,20 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
+      - name: Prepare dedicated mobile APK bundle
+        run: |
+          mkdir -p apk-web
+          cp public/mobile/mobile.css apk-web/mobile.css
+          cp public/mobile/mobile.js apk-web/mobile.js
+          cp public/mobile/mobile-bg.jpg apk-web/mobile-bg.jpg
+          cp public/sync.js apk-web/sync.js
+          cp public/shell.js apk-web/shell.js
+          cp public/logo-icon.jpg apk-web/logo-icon.jpg
+          cp public/icon-192.png apk-web/icon-192.png
+          cp public/icon-512.png apk-web/icon-512.png
+          cp public/manifest.json apk-web/manifest.json
+          sed 's|\.\./|./|g' public/mobile/index.html > apk-web/index.html
+
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
@@ -32,7 +46,7 @@ jobs:
           {
             "appId": "com.timberline.workspace",
             "appName": "Timberline Workspace",
-            "webDir": "public",
+            "webDir": "apk-web",
             "server": {
               "androidScheme": "https"
             }
@@ -69,7 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete v1.1.0-android --yes 2>/dev/null || true
-          gh release create v1.1.0-android timberline-workspace.apk \
-            --title "Timberline Workspace Mobile App (v1.1.0)" \
-            --notes "Dedicated mobile-first frontend for Timberline Workspace (Home, Tasks, Study Hub, Progress, TUIT LMS, Prayer Clock & Focus Timer) synced live to Supabase."
+          gh release delete v1.2.0-android --yes 2>/dev/null || true
+          gh release create v1.2.0-android timberline-workspace.apk \
+            --title "Timberline Workspace Mobile App (v1.2.0)" \
+            --notes "Redesigned native-first mobile layout with viewport-locked 9:16 portrait wallpaper (zero distortion), 3 backdrop modes (Scene / Paper / Dark), Quick Capture, Live Tashkent Salah clock, and Supabase cloud sync."
